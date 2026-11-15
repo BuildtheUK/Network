@@ -25,7 +25,9 @@ import net.bteuk.network.commands.Hdb;
 import net.bteuk.network.commands.Help;
 import net.bteuk.network.commands.Me;
 import net.bteuk.network.commands.Msg;
-import net.bteuk.network.commands.Navigator.Navigator;
+import net.bteuk.network.commands.Navigator.NavigatorCommand;
+import net.bteuk.network.gui.GuiProvider;
+import net.bteuk.network.utils.Navigator;
 import net.bteuk.network.commands.Navigator.Tutorials;
 import net.bteuk.network.commands.Nick;
 import net.bteuk.network.commands.Nightvision;
@@ -106,7 +108,6 @@ import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.SwitchServer;
 import net.bteuk.network.utils.Tips;
-import net.bteuk.network.utils.Utils;
 import net.bteuk.network.utils.staff.Moderation;
 import net.bteuk.network.utils.worldguard.WorldGuard;
 import net.bteuk.teachingtutorials.services.PromotionService;
@@ -123,7 +124,6 @@ import org.btuk.network.lib.dto.ServerStartup;
 import org.btuk.proxy.app.ProxyController;
 import org.btuk.proxy.core.socket.ProxySocketHandler;
 import org.btuk.proxy.database.DatabaseInit;
-import org.bukkit.Material;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.Player;
@@ -414,8 +414,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             }
         }
 
-        // Create the navigator.
-        navigatorItem = Utils.createItem(Material.NETHER_STAR, 1, Utils.title("Navigator"), Utils.line("Click to open the navigator."));
 
         // Register events.
         new PreJoinServer(this, constants, moderation);
@@ -439,6 +437,17 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         Back back = new Back(this, constants, eventAPI, serverAPI, previousLocationTracker);
         commandManager.registerCommand(back);
+
+        final GuiProvider guiProvider = new GuiProvider(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI, nightvision,
+                roleAPI, tutorialsDBConnection, chat, moderation, previousLocationTracker, messageSender);
+
+        // Create the navigator.
+        Navigator navigator = new Navigator(guiProvider);
+
+        // Navigator interaction
+        new PlayerInteract(this, navigator);
+
+        commandManager.registerCommand(new NavigatorCommand(navigator, this));
 
         if (constants.tpllEnabled()) {
             tpll = new Tpll(this, terraminusminusService, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, globalSQL, previousLocationTracker);
@@ -521,9 +530,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         commandManager.registerCommand(new Me());
 
-        Navigator navigator = new Navigator(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI,
-                nightvision, roleAPI, tutorialsDBConnection, chat, moderation, previousLocationTracker, messageSender);
-        commandManager.registerCommand(navigator);
         //alias for /nav tutorials
         commandManager.registerCommand((new Tutorials(navigator)));
         new PlayerInteract(this, navigator);
@@ -531,21 +537,21 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         if (constants.warpsEnabled()) {
             commandManager.registerCommand(new Warp(this, constants, plotAPI, back, eventAPI, serverAPI, previousLocationTracker));
             commandManager.registerCommand(new Warps(this));
-            commandManager.registerCommand(new Navigation(this, navigator.getProvider()));
+            commandManager.registerCommand(new Navigation(this, guiProvider));
         }
 
         if (constants.plotSystemEnabled()) {
-            commandManager.registerCommand(new Plot(navigator.getProvider()));
+            commandManager.registerCommand(new Plot(guiProvider));
             commandManager.registerCommand(new Zone(plotSQL, eventAPI));
         }
 
-        commandManager.registerCommand(new Staff(navigator.getProvider()));
+        commandManager.registerCommand(new Staff(guiProvider));
 
         // Register the command pre-process to make sure network versions of commands run and not that of another plugin.
         new CommandPreProcess(this, constants, afk, connect, serverAPI, messageSender);
 
         // Create the rules-book.
-        lobby.setGuiProvider(navigator.getProvider());
+        lobby.setGuiProvider(guiProvider);
         lobby.loadRules();
         if (!constants.standalone()) {
             if (constants.serverType() == ServerType.LOBBY) {

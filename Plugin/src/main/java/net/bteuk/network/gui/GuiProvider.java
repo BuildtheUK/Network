@@ -5,7 +5,6 @@ import net.bteuk.network.api.ChatAPI;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.api.PlotAPI;
 import net.bteuk.network.api.ServerAPI;
-import net.bteuk.network.commands.Navigator.Navigator;
 import net.bteuk.network.commands.Nightvision;
 import net.bteuk.network.commands.navigation.Back;
 import net.bteuk.network.commands.navigation.PreviousLocationTracker;
@@ -25,6 +24,6 @@ import teachingtutorials.utils.DBConnection;
  * Provides gui's with all the necessary dependencies.
  */
 public record GuiProvider(Network instance, GuiManager manager, Constants constants, GlobalSQL globalSQL, RegionSQL regionSQL, RegionManager regionManager, PlotSQL plotSQL,
-                          PlotAPI plotAPI, Lobby lobby, Back back, EventAPI eventAPI, ServerAPI serverAPI, Nightvision nightvision, Navigator navigator, Roles roles,
+                          PlotAPI plotAPI, Lobby lobby, Back back, EventAPI eventAPI, ServerAPI serverAPI, Nightvision nightvision, Roles roles,
                           DBConnection tutorialsDBConnection, ChatAPI chatAPI, Moderation moderation, PreviousLocationTracker previousLocationTracker, MessageSender messageSender) {
 }

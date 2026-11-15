@@ -2,7 +2,7 @@ package net.bteuk.network.commands.Navigator;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.bteuk.network.commands.AbstractCommand;
-import net.bteuk.network.gui.tutorials.TutorialsGui;
+import net.bteuk.network.utils.Navigator;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -16,7 +16,7 @@ public class Tutorials extends AbstractCommand {
 
     @Override
     public void execute(@NotNull CommandSourceStack stack, String @NotNull [] args) {
-        nav.execute(stack,new String[] {"tutorials"});
+        // nav.execute(stack,new String[] {"tutorials"});
     }
 
     @Override

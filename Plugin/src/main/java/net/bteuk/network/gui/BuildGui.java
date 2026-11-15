@@ -3,7 +3,6 @@ package net.bteuk.network.gui;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.api.ServerAPI;
 import net.bteuk.network.api.entity.NetworkLocation;
-import net.bteuk.network.commands.Navigator.Navigator;
 import net.bteuk.network.commands.navigation.Back;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
@@ -39,7 +38,6 @@ public class BuildGui extends NetworkRefreshableGui {
     private final EventAPI eventAPI;
     private final ServerAPI serverAPI;
     private final RegionManager regionManager;
-    private final Navigator navigator;
 
     public BuildGui(GuiProvider provider, NetworkUser user) {
         super(provider, 27, Component.text("Building Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
@@ -50,7 +48,6 @@ public class BuildGui extends NetworkRefreshableGui {
         this.eventAPI = provider.eventAPI();
         this.serverAPI = provider.serverAPI();
         this.regionManager = provider.regionManager();
-        this.navigator = provider.navigator();
     }
 
     protected void createGui() {
@@ -406,9 +403,11 @@ public class BuildGui extends NetworkRefreshableGui {
 
             // Delete this gui.
             this.delete();
+            u.mainGui = null;
 
             // Switch to the navigation menu.
-            navigator.openMainMenu(u);
+            NavigatorGui navMenu = new NavigatorGui(provider, u.player);
+            navMenu.open(u.player);
         });
     }
 }

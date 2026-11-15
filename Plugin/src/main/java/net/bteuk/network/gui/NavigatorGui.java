@@ -16,17 +16,19 @@ import net.bteuk.network.sql.GlobalSQL;
 import net.bteuk.network.survey.SurveyBook;
 import net.bteuk.network.utils.LightsOut;
 import net.bteuk.network.utils.NetworkUser;
+import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 
 public class NavigatorGui extends NetworkGui {
 
-    public NavigatorGui(GuiProvider provider) {
+    public NavigatorGui(GuiProvider provider, Player player) {
         super(provider, 27, Component.text("Navigator", NamedTextColor.AQUA, TextDecoration.BOLD));
 
         Constants constants = provider.constants();

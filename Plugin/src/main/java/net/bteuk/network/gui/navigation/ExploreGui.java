@@ -2,6 +2,7 @@ package net.bteuk.network.gui.navigation;
 
 import net.bteuk.network.eventing.listeners.navigation.LocationSearch;
 import net.bteuk.network.gui.GuiProvider;
+import net.bteuk.network.gui.NavigatorGui;
 import net.bteuk.network.gui.NetworkRefreshableGui;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
@@ -102,7 +103,8 @@ public class ExploreGui extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Switch to the navigation menu.
-            provider.navigator().openMainMenu(u);
+            NavigatorGui navMenu = new NavigatorGui(provider, u.player);
+            navMenu.open(u.player);
         });
     }
 
