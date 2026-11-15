@@ -97,7 +97,7 @@ public class ExploreGui extends NetworkRefreshableGui {
                 });
 
         // Return
-        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator " + "main menu.")), (NetworkUser u) -> {
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator main menu.")), (NetworkUser u) -> {
             // Delete this gui.
             this.delete();
             u.mainGui = null;
