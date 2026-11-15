@@ -108,6 +108,7 @@ import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.SwitchServer;
 import net.bteuk.network.utils.Tips;
+import net.bteuk.network.utils.Utils;
 import net.bteuk.network.utils.staff.Moderation;
 import net.bteuk.network.utils.worldguard.WorldGuard;
 import net.bteuk.teachingtutorials.services.PromotionService;
@@ -124,6 +125,7 @@ import org.btuk.network.lib.dto.ServerStartup;
 import org.btuk.proxy.app.ProxyController;
 import org.btuk.proxy.core.socket.ProxySocketHandler;
 import org.btuk.proxy.database.DatabaseInit;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.Player;
@@ -445,6 +447,7 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         Navigator navigator = new Navigator(guiProvider);
 
         // Navigator interaction
+        navigatorItem = Utils.createItem(Material.NETHER_STAR, 1, Utils.title("Navigator"), Utils.line("Click to open the navigator."));
         new PlayerInteract(this, navigator);
 
         commandManager.registerCommand(new NavigatorCommand(navigator, this));
