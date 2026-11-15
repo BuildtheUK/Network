@@ -66,7 +66,7 @@ public class Moderation {
                 "VALUES('" + uuid + "'," + time + "," + end_time + ",'" + reason + "','mute');");
 
         // Update Tab by sending a moderation event.
-        Component mutedComponent = getMutedComponent(uuid);
+        Component mutedComponent = getMutedComponent(reason, Time.getDateTime(end_time));
         ModerationEvent moderationEvent = new ModerationEvent(ModerationAction.MUTE, null, uuid, end_time,
                 mutedComponent);
         messageSender.sendSocketMessage(moderationEvent);
@@ -140,8 +140,8 @@ public class Moderation {
         return Time.getDateTime(time);
     }
 
-    // Get duration of mute.
-    public String getMuteDuration(String uuid) {
+    // Get end time of mute.
+    public String getMuteEndTime(String uuid) {
         long time =
                 instance.getGlobalSQL().getLong("SELECT end_time FROM moderation WHERE uuid='" + uuid +
                         "' AND end_time>" + Time.currentTime() + " AND type='mute';");
@@ -175,16 +175,31 @@ public class Moderation {
      * @return the component of the muted message with reason and duration
      * @throws NotMutedException if the player is not muted
      */
-    public Component getMutedComponent(String uuid) throws NotMutedException {
+    public Component getMutedComponentViaDB(String uuid) throws NotMutedException {
         if (isMuted(uuid)) {
             return ChatUtils.error("You have been muted for ")
                     .append(Component.text(getMutedReason(uuid), NamedTextColor.DARK_RED))
                     .append(ChatUtils.error(" until "))
-                    .append(Component.text(getMuteDuration(uuid), NamedTextColor.DARK_RED));
+                    .append(Component.text(getMuteEndTime(uuid), NamedTextColor.DARK_RED));
         } else {
             throw new NotMutedException("The user with uuid " + uuid + " is not muted.");
         }
     }
+
+    /**
+     * Get Component for muted player to display, given a reason and end time.
+     *
+     * @param reason the reason for the mute.
+     * @param endTime the end time of the mute.
+     * @return the component of the muted message with reason and end time
+     */
+    public Component getMutedComponent(String reason, String endTime) {
+        return ChatUtils.error("You have been muted for ")
+                .append(Component.text(reason, NamedTextColor.DARK_RED))
+                .append(ChatUtils.error(" until "))
+                .append(Component.text(endTime, NamedTextColor.DARK_RED));
+    }
+
 
     /**
      * Convert a string to a long time for the ban duration.
