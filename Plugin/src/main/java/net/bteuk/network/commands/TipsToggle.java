@@ -29,16 +29,7 @@ public class TipsToggle extends AbstractCommand {
             return;
         }
 
-        // If tips is enabled, disable it, else enable.
-        if (user.isTipsEnabled()) {
-            // Disable tips.
-            user.setTipsEnabled(false);
-            p.sendMessage(ChatUtils.success("Disabled tips in chat."));
-        } else {
-            // Enable tips.
-            user.setTipsEnabled(true);
-            p.sendMessage(ChatUtils.success("Enabled tips in chat."));
-        }
+        user.toggleTips();
     }
 
     @Override
