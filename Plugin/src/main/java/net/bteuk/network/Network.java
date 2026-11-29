@@ -25,7 +25,11 @@ import net.bteuk.network.commands.Hdb;
 import net.bteuk.network.commands.Help;
 import net.bteuk.network.commands.Me;
 import net.bteuk.network.commands.Msg;
+import net.bteuk.network.commands.Navigator.Build;
+import net.bteuk.network.commands.Navigator.Explore;
+import net.bteuk.network.commands.Navigator.LightsOut;
 import net.bteuk.network.commands.Navigator.NavigatorCommand;
+import net.bteuk.network.commands.Navigator.Settings;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.utils.Navigator;
 import net.bteuk.network.commands.Navigator.Tutorials;
@@ -450,7 +454,13 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         navigatorItem = Utils.createItem(Material.NETHER_STAR, 1, Utils.title("Navigator"), Utils.line("Click to open the navigator."));
         new PlayerInteract(this, navigator);
 
+        // Navigation commands
         commandManager.registerCommand(new NavigatorCommand(navigator, this));
+        commandManager.registerCommand(new Explore(this, guiProvider));
+        commandManager.registerCommand(new Build(this, guiProvider));
+        if (constants.tutorials())
+            commandManager.registerCommand(new Tutorials(this, guiProvider));
+        commandManager.registerCommand(new Settings(this, guiProvider));
 
         if (constants.tpllEnabled()) {
             tpll = new Tpll(this, terraminusminusService, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, globalSQL, previousLocationTracker);
@@ -533,10 +543,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         commandManager.registerCommand(new Me());
 
-        //alias for /nav tutorials
-        commandManager.registerCommand((new Tutorials(navigator)));
-        new PlayerInteract(this, navigator);
-
         if (constants.warpsEnabled()) {
             commandManager.registerCommand(new Warp(this, constants, plotAPI, back, eventAPI, serverAPI, previousLocationTracker));
             commandManager.registerCommand(new Warps(this));
@@ -547,6 +553,8 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             commandManager.registerCommand(new Plot(guiProvider));
             commandManager.registerCommand(new Zone(plotSQL, eventAPI));
         }
+
+        commandManager.registerCommand(new LightsOut(this, guiProvider));
 
         commandManager.registerCommand(new Staff(guiProvider));
 
