@@ -34,12 +34,10 @@ public class NavigatorGui extends NetworkGui {
 
         Constants constants = provider.constants();
         GlobalSQL globalSQL = provider.globalSQL();
-        Nightvision nightvision = provider.nightvision();
         Lobby lobby = provider.lobby();
         Back back = provider.back();
         EventAPI eventAPI = provider.eventAPI();
         ServerAPI serverAPI = provider.serverAPI();
-        Roles roleAPI = provider.roles();
         Moderation moderation = provider.moderation();
 
         // Spawn
@@ -53,7 +51,7 @@ public class NavigatorGui extends NetworkGui {
 
                     provider.previousLocationTracker().setPreviousCoordinate(u.player.getUniqueId().toString(), location);
                     u.player.teleport(lobby.getSpawn());
-                    u.player.sendMessage(ChatUtils.success("Teleported to spawn."));
+                    u.player.sendMessage(ChatUtils.success("Teleported to the lobby."));
                 } else {
 
                     // Set teleport event to go to spawn.
@@ -64,7 +62,7 @@ public class NavigatorGui extends NetworkGui {
             });
         }
 
-        //Build
+        // Build
         setItem(3, Utils.createItem(Material.DIAMOND_PICKAXE, 1, Utils.title("Build"), Utils.line("Click to open the build menu.")), (NetworkUser u) -> {
             // Switch to the build menu.
             u.mainGui = new BuildGui(provider, u);
