@@ -1,6 +1,7 @@
 package net.bteuk.network.gui;
 
 import net.bteuk.network.api.EventAPI;
+import net.bteuk.network.api.RoleAPI;
 import net.bteuk.network.api.ServerAPI;
 import net.bteuk.network.api.entity.NetworkLocation;
 import net.bteuk.network.commands.navigation.Back;
@@ -12,12 +13,14 @@ import net.bteuk.network.gui.plotsystem.PlotsystemLocations;
 import net.bteuk.network.gui.plotsystem.ZoneMenu;
 import net.bteuk.network.gui.regions.RegionInfo;
 import net.bteuk.network.gui.regions.RegionMenu;
+import net.bteuk.network.gui.tutorials.TutorialsGui;
 import net.bteuk.network.papercore.LocationAdapter;
 import net.bteuk.network.papercore.PlayerAdapter;
 import net.bteuk.network.regions.Region;
 import net.bteuk.network.regions.RegionManager;
 import net.bteuk.network.regions.RegionStatus;
 import net.bteuk.network.regions.RegionUser;
+import net.bteuk.network.sql.GlobalSQL;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
@@ -38,6 +41,8 @@ public class BuildGui extends NetworkRefreshableGui {
     private final EventAPI eventAPI;
     private final ServerAPI serverAPI;
     private final RegionManager regionManager;
+    private final RoleAPI roleAPI;
+    private final GlobalSQL  globalSQL;
 
     public BuildGui(GuiProvider provider, NetworkUser user) {
         super(provider, 27, Component.text("Building Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
@@ -48,9 +53,29 @@ public class BuildGui extends NetworkRefreshableGui {
         this.eventAPI = provider.eventAPI();
         this.serverAPI = provider.serverAPI();
         this.regionManager = provider.regionManager();
+        this.roleAPI = provider.roles();
+        this.globalSQL = provider.globalSQL();
     }
 
     protected void createGui() {
+
+        // Tutorials
+        if (constants.tutorials()) {
+            setItem(9, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Tutorials"), Utils.line("Click to open the tutorials menu.")), (NetworkUser u) -> {
+                // Switch to the tutorials menu if it's online and enabled.
+                // If the current server is already tutorials, run /tutorials to open the menu.
+                if (constants.serverType() == ServerType.TUTORIAL) {
+                    u.player.closeInventory();
+                    u.player.performCommand("tutorials");
+                } else if (constants.standalone() || globalSQL.hasRow("SELECT name FROM server_data WHERE " + "type='TUTORIAL' AND online=1;")) {
+                    u.mainGui = new TutorialsGui(provider, u);
+                    u.mainGui.open(u.player);
+                } else {
+                    u.player.closeInventory();
+                    u.player.sendMessage(ChatUtils.error("The tutorials server is offline! Please tell staff for brownie points!"));
+                }
+            });
+        }
 
         // Teleport to random unclaimed plot.
         if (constants.plotSystemEnabled()) {
