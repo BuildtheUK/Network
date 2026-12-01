@@ -51,8 +51,20 @@ public class ProgressMap extends AbstractCommand{
         //not an if as I may want more options later
         switch (args[0]){
             case "verify":
+                if (args.length < 2 ){
+                    player.sendMessage(ChatUtils.error("Please enter your one time code as well. /progressmap verify XXXXXX"));
+                    return;
+                }
+                //checks they have correctly entered an OTC
+                int OTC;
+                try{
+                    OTC = Integer.parseInt(args[1]);
+                }catch (Exception e){
+                    player.sendMessage(ChatUtils.error("Please enter a valid one time code"));
+                    return;
+                }
                 //sends a verification request to proxy
-                ProgressMapVerification message = new ProgressMapVerification(player.getUniqueId().toString());
+                ProgressMapVerification message = new ProgressMapVerification(player.getUniqueId().toString(),OTC);
                 messageSender.sendSocketMessage(message);
                 player.sendMessage(ChatUtils.success("Account verification request sent"));
                 break;
