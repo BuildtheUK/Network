@@ -12,6 +12,8 @@ import net.bteuk.network.utils.NetworkUser;
 import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.entity.Player;
 
+import java.util.List;
+
 @Log
 public class Tutorials extends AbstractCommand  {
 
@@ -64,4 +66,7 @@ public class Tutorials extends AbstractCommand  {
     public String getDescription() {
         return "Opens the tutorial gui.";
     }
+
+    @Override
+    public List<String> getAliases() {return List.of("apply");}
 }
