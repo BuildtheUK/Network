@@ -152,7 +152,7 @@ public class TeleportEvent implements Event {
                 // If server is Lobby, teleport to spawn.
                 if (constants.serverType() == ServerType.LOBBY) {
                     p.teleport(lobby.getSpawn());
-                    p.sendMessage(ChatUtils.success("Teleported to spawn."));
+                    p.sendMessage(ChatUtils.success("Teleported to lobby."));
                 } else {
 
                     // Set teleport event to go to spawn.

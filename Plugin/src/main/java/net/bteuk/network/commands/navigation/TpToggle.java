@@ -42,20 +42,7 @@ public class TpToggle extends AbstractCommand {
             return;
         }
 
-        // Invert status.
-        if (globalSQL.hasRow("SELECT uuid FROM player_data WHERE uuid='" + player.getUniqueId() + "' AND teleport_enabled=1;")) {
-            // Disable teleport.
-            user.setTeleportEnabled(false);
-            globalSQL.update("UPDATE player_data SET teleport_enabled=0 WHERE uuid='" + player.getUniqueId() + "';");
-
-            player.sendMessage(ChatUtils.success("Other players will now no longer be able to teleport to you."));
-        } else {
-            // Enable teleport.
-            user.setTeleportEnabled(true);
-            globalSQL.update("UPDATE player_data SET teleport_enabled=1 WHERE uuid='" + player.getUniqueId() + "';");
-
-            player.sendMessage(ChatUtils.success("Other players will be now be able to teleport to you."));
-        }
+        user.toggleTP(globalSQL);
     }
 
     @Override

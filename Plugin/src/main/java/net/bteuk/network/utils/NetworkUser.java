@@ -11,6 +11,7 @@ import net.bteuk.network.core.Time;
 import net.bteuk.network.eventing.events.EventManager;
 import net.bteuk.network.regions.RegionUser;
 import net.bteuk.network.socket.MessageSender;
+import net.bteuk.network.sql.GlobalSQL;
 import net.kyori.adventure.text.Component;
 import org.btuk.minecraft.gui.Gui;
 import org.btuk.network.lib.dto.FocusEvent;
@@ -79,7 +80,6 @@ public class NetworkUser {
     private long discordId;
     // Should tips be displayed for the player.
     @Getter
-    @Setter
     private boolean tipsEnabled;
 
     // Building companion tool.
@@ -314,6 +314,38 @@ public class NetworkUser {
                 player.showPlayer(instance, serverPlayer);
             }
         });
+    }
+
+    public void toggleTips()
+    {
+        // If tips is enabled, disable it, else enable.
+        if (isTipsEnabled()) {
+            // Disable tips.
+            tipsEnabled = false;
+            player.sendMessage(ChatUtils.success("Disabled tips in chat."));
+        } else {
+            // Enable tips.
+            tipsEnabled = true;
+            player.sendMessage(ChatUtils.success("Enabled tips in chat."));
+        }
+    }
+
+    public void toggleTP(GlobalSQL globalSQL)
+    {
+        // Invert status.
+        if (globalSQL.hasRow("SELECT uuid FROM player_data WHERE uuid='" + player.getUniqueId() + "' AND teleport_enabled=1;")) {
+            // Disable teleport.
+            setTeleportEnabled(false);
+            globalSQL.update("UPDATE player_data SET teleport_enabled=0 WHERE uuid='" + player.getUniqueId() + "';");
+
+            player.sendMessage(ChatUtils.success("Other players will now no longer be able to teleport to you."));
+        } else {
+            // Enable teleport.
+            setTeleportEnabled(true);
+            globalSQL.update("UPDATE player_data SET teleport_enabled=1 WHERE uuid='" + player.getUniqueId() + "';");
+
+            player.sendMessage(ChatUtils.success("Other players will be now be able to teleport to you."));
+        }
     }
 
     public void setAfk(boolean afk) {

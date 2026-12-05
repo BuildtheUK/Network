@@ -1,9 +1,10 @@
 package net.bteuk.network.gui;
 
+import lombok.extern.java.Log;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.api.ServerAPI;
 import net.bteuk.network.api.entity.NetworkLocation;
-import net.bteuk.network.commands.Navigator.Navigator;
+import net.bteuk.network.api.entity.Role;
 import net.bteuk.network.commands.navigation.Back;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
@@ -13,23 +14,32 @@ import net.bteuk.network.gui.plotsystem.PlotsystemLocations;
 import net.bteuk.network.gui.plotsystem.ZoneMenu;
 import net.bteuk.network.gui.regions.RegionInfo;
 import net.bteuk.network.gui.regions.RegionMenu;
+import net.bteuk.network.gui.tutorials.TutorialsGui;
 import net.bteuk.network.papercore.LocationAdapter;
 import net.bteuk.network.papercore.PlayerAdapter;
 import net.bteuk.network.regions.Region;
 import net.bteuk.network.regions.RegionManager;
 import net.bteuk.network.regions.RegionStatus;
 import net.bteuk.network.regions.RegionUser;
+import net.bteuk.network.sql.GlobalSQL;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkUser;
+import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Material;
+import teachingtutorials.guis.Event;
+import teachingtutorials.guis.EventType;
+import teachingtutorials.tutorialobjects.LessonObject;
+import teachingtutorials.tutorialobjects.Tutorial;
+import teachingtutorials.utils.User;
 
 import java.util.Optional;
 
+@Log
 public class BuildGui extends NetworkRefreshableGui {
 
     private final NetworkUser user;
@@ -39,7 +49,19 @@ public class BuildGui extends NetworkRefreshableGui {
     private final EventAPI eventAPI;
     private final ServerAPI serverAPI;
     private final RegionManager regionManager;
-    private final Navigator navigator;
+    private final Roles roleAPI;
+    private final GlobalSQL  globalSQL;
+
+    /**
+     * The Tutorial of the compulsory tutorial. Null if no compulsory tutorial is set
+     */
+    private Tutorial compulsoryTutorial;
+
+    /**
+     * A list of the current lessons that a player has ongoing
+     **/
+    private LessonObject[] currentLessons;
+
 
     public BuildGui(GuiProvider provider, NetworkUser user) {
         super(provider, 27, Component.text("Building Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
@@ -50,10 +72,106 @@ public class BuildGui extends NetworkRefreshableGui {
         this.eventAPI = provider.eventAPI();
         this.serverAPI = provider.serverAPI();
         this.regionManager = provider.regionManager();
-        this.navigator = provider.navigator();
+        this.roleAPI = provider.roles();
+        this.globalSQL = provider.globalSQL();
     }
 
     protected void createGui() {
+
+        // Return
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator main menu.")), (NetworkUser u) -> {
+
+            // Delete this gui.
+            this.delete();
+            u.mainGui = null;
+
+            // Switch to the navigation menu.
+            NavigatorGui navMenu = new NavigatorGui(provider, u.player);
+            navMenu.open(u.player);
+        });
+
+        // Gets the information about the Tutorials User
+        User tutorialsUser = new User(this.user.player);
+        tutorialsUser.fetchDetailsByUUID(provider.tutorialsDBConnection(), log);
+
+        // Get compulsory tutorial
+        Tutorial[] compulsoryTutorials = Tutorial.fetchAll(true, true, null, provider.tutorialsDBConnection(), log);
+        if (compulsoryTutorials.length == 0) compulsoryTutorial = null;
+        else compulsoryTutorial = compulsoryTutorials[0];
+
+        // Get the current unfinished lessons of the player
+        currentLessons = LessonObject.getUnfinishedLessonsOfPlayer(user.player.getUniqueId(), provider.tutorialsDBConnection(), log);
+
+        // Stage 1 - No Tutorial Done - Applicable if tutorials and compulsory tutorial is enabled only
+        if (constants.tutorials() && constants.compulsoryTutorial() && compulsoryTutorial != null && !tutorialsUser.bHasCompletedCompulsory &&
+                !user.player.hasPermission("uknet.tutorial.completed")) {
+
+            Role applicant = roleAPI.getRoleById("applicant");
+
+            LessonObject compulsoryLesson = null;
+            for (LessonObject lesson : currentLessons) {
+                if (lesson.getTutorialID() == compulsoryTutorial.getTutorialID()) {
+                    compulsoryLesson = lesson;
+                    break;
+                }
+            }
+
+            if (compulsoryLesson == null) {
+                // Compulsory not started
+                setItem(13, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Begin the Starter Tutorial"),
+                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                    // Switch to the tutorial.
+                    if (Event.addEvent(EventType.START_TUTORIAL, user.player.getUniqueId(), compulsoryTutorial.getTutorialID(), provider.tutorialsDBConnection(), log)) {
+                        switchServer(user);
+                    } else {
+                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                    }
+                });
+            }
+            else {
+                final LessonObject compulsoryLessonF = compulsoryLesson;
+
+                // Restart compulsory
+                super.setItem(11, Utils.createItem(Material.BOOK, 1, Utils.title("Restart the Starter Tutorial"),
+                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                    // Switch to the tutorial.
+                    if (Event.addEvent(EventType.RESTART_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
+                        switchServer(user);
+                    else
+                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                });
+
+                // Resume compulsory
+                super.setItem(15, Utils.createItem(Material.WRITABLE_BOOK, 1, Utils.title("Resume the Starter Tutorial"),
+                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                    // Switch to the tutorial.
+                    if (Event.addEvent(EventType.CONTINUE_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
+                        switchServer(user);
+                    else
+                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                });
+            }
+            return;
+        }
+
+
+        // Tutorials
+        if (constants.tutorials()) {
+            setItem(9, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Tutorials"), Utils.line("Click to open the tutorials menu.")), (NetworkUser u) -> {
+                // Switch to the tutorials menu if it's online and enabled.
+                // If the current server is already tutorials, run /tutorials to open the menu.
+                if (constants.serverType() == ServerType.TUTORIAL) {
+                    u.player.closeInventory();
+                    u.player.performCommand("tutorials");
+                } else if (constants.standalone() || globalSQL.hasRow("SELECT name FROM server_data WHERE " + "type='TUTORIAL' AND online=1;")) {
+                    u.mainGui = new TutorialsGui(provider, u);
+                    u.mainGui.open(u.player);
+                } else {
+                    u.player.closeInventory();
+                    u.player.sendMessage(ChatUtils.error("The tutorials server is offline! Please tell staff for brownie points!"));
+                }
+            });
+        }
 
         // Teleport to random unclaimed plot.
         if (constants.plotSystemEnabled()) {
@@ -400,15 +518,10 @@ public class BuildGui extends NetworkRefreshableGui {
             u.mainGui = new UtilsGui(provider);
             u.mainGui.open(u.player);
         });
+    }
 
-        // Return
-        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator main menu.")), (NetworkUser u) -> {
-
-            // Delete this gui.
-            this.delete();
-
-            // Switch to the navigation menu.
-            navigator.openMainMenu(u);
-        });
+    void switchServer(NetworkUser user) {
+        provider.serverAPI().switchServer(PlayerAdapter.adapt(user.player), provider.globalSQL().getString("SELECT name FROM server_data WHERE type='TUTORIAL';"));
+        user.player.closeInventory();
     }
 }

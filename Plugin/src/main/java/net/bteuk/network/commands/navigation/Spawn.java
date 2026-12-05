@@ -55,7 +55,7 @@ public class Spawn extends AbstractCommand {
 
             previousLocationTracker.setPreviousCoordinate(player.getUniqueId().toString(), location);
             player.teleport(lobby.getSpawn());
-            player.sendMessage(ChatUtils.success("Teleported to spawn."));
+            player.sendMessage(ChatUtils.success("Teleported to the lobby."));
         } else {
 
             // Set teleport event to go to spawn.

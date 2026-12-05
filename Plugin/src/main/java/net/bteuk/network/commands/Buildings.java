@@ -630,5 +630,9 @@ public class Buildings extends AbstractCommand {
     public String getDescription() {
         return "adds or shows completed buildings";
     }
+    @Override
+    public List<String> getAliases() {
+        return List.of("bd");
+    }
 }
 // TO DO - make recent get data from a join so one request instead of many
