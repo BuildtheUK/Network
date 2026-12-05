@@ -1,5 +1,5 @@
 # Config version; do not update this manually as it could break the config.
-version: 1.11.0-SNAPSHOT
+version: 1.12.0-SNAPSHOT
 
 # MySQL is mandatory for this plugin.
 # Login information
@@ -130,7 +130,14 @@ explore:
   warps_enabled: true
   alternative_command:
     enabled: false
-    command: /warps
+    command: warps
+
+# Settings for build navigation
+build:
+  trainee_room_enabled: false
+  alternative_command:
+    enabled: false
+    command: building
 
 # Radius to search in the nearby locations tab of the exploration menu, distance in kilometres.
 navigation_radius: 200

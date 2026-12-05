@@ -155,8 +155,8 @@ public class InviteMembers extends NetworkRefreshableGui {
                 this.delete();
                 u.mainGui = null;
 
-                // Switch back to plot info.
-                u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+                // Switch back to region info.
+                u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), null);
                 u.mainGui.open(u.player);
             });
         } else if (regionType == RegionType.PLOT) {
@@ -172,7 +172,7 @@ public class InviteMembers extends NetworkRefreshableGui {
                 u.mainGui = null;
 
                 // Switch back to plot info.
-                u.mainGui = new PlotInfo(provider, u, plotID);
+                u.mainGui = new PlotInfo(provider, u, plotID, null);
                 u.mainGui.open(u.player);
             });
         } else if (regionType == RegionType.ZONE) {

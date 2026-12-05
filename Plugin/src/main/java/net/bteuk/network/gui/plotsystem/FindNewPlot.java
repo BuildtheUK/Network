@@ -1,6 +1,5 @@
 package net.bteuk.network.gui.plotsystem;
 
-import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
 import org.btuk.network.lib.utils.ChatUtils;
@@ -17,7 +16,7 @@ import org.bukkit.Material;
 
 import java.util.ArrayList;
 
-public class PlotServerLocations extends NetworkRefreshableGui {
+public class FindNewPlot extends NetworkRefreshableGui {
 
     private final PlotSQL plotSQL;
     private final Roles roles;
@@ -28,9 +27,9 @@ public class PlotServerLocations extends NetworkRefreshableGui {
     private Material mSize;
     private String sSize;
 
-    public PlotServerLocations(GuiProvider provider, NetworkUser u) {
+    public FindNewPlot(GuiProvider provider, NetworkUser u) {
 
-        super(provider, 45, Component.text("Plot Locations", NamedTextColor.AQUA, TextDecoration.BOLD));
+        super(provider, 45, Component.text("Find New Plot", NamedTextColor.AQUA, TextDecoration.BOLD));
 
         this.plotSQL = provider.plotSQL();
         this.roles = provider.roles();
@@ -228,12 +227,14 @@ public class PlotServerLocations extends NetworkRefreshableGui {
 
                         u.player.closeInventory();
 
-                        provider.eventAPI().createTeleportEvent(false, u.player.getUniqueId().toString(), "plotsystemteleport plot " + id, LocationAdapter.adapt(u.player.getLocation()));
+                        provider.eventAPI()
+                                .createTeleportEvent(false, u.player.getUniqueId().toString(), "plotsystemteleport plot " + id, LocationAdapter.adapt(u.player.getLocation()));
                     } else {
                         u.player.closeInventory();
 
                         // Set the server join event.
-                        provider.eventAPI().createTeleportEvent(true, u.player.getUniqueId().toString(), "plotsystemteleport plot " + id, LocationAdapter.adapt(u.player.getLocation()));
+                        provider.eventAPI()
+                                .createTeleportEvent(true, u.player.getUniqueId().toString(), "plotsystemteleport plot " + id, LocationAdapter.adapt(u.player.getLocation()));
 
                         // Teleport them to another server.
                         provider.serverAPI().switchServer(PlayerAdapter.adapt(u.player), server);
@@ -255,11 +256,11 @@ public class PlotServerLocations extends NetworkRefreshableGui {
         }
 
         // Return
-        setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the build menu.")), (NetworkUser u) -> {
+        setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the plots menu.")), (NetworkUser u) -> {
 
             // Switch back to the build menu.
             this.delete();
-            u.mainGui = new BuildGui(provider, u);
+            u.mainGui = new PlotsystemMenu(provider, u);
             u.mainGui.open(u.player);
         });
     }

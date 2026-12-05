@@ -91,7 +91,7 @@ public class ReviewRegionRequests extends NetworkMultiPageGui {
                 this.delete();
 
                 // Switch to the region menu.
-                u.mainGui = new RegionMenu(provider, u);
+                u.mainGui = new MyRegions(provider, u);
                 u.mainGui.open(u.player);
             });
         }
