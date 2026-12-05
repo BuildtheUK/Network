@@ -463,7 +463,7 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         commandManager.registerCommand(new NavigatorCommand(navigator, this));
         commandManager.registerCommand(new Explore(this, guiProvider));
         commandManager.registerCommand(new Build(this, guiProvider));
-        if (constants.tutorials())
+        if (constants.tutorials() && constants.serverType() != ServerType.TUTORIAL)
             commandManager.registerCommand(new Tutorials(this, guiProvider));
         commandManager.registerCommand(new Settings(this, guiProvider));
 
