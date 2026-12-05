@@ -60,6 +60,6 @@ public class NavigatorCommand extends AbstractCommand {
 
     @Override
     public List<String> getAliases() {
-        return List.of("nav", "gui", "menu", "claim");
+        return List.of("nav", "gui", "menu");
     }
 }
