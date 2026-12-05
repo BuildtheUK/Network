@@ -56,9 +56,16 @@ public class NavigatorGui extends NetworkGui {
 
         // Build
         setItem(3, Utils.createItem(Material.DIAMOND_PICKAXE, 1, Utils.title("Build"), Utils.line("Click to open the build menu.")), (NetworkUser u) -> {
-            // Switch to the build menu.
-            u.mainGui = new BuildGui(provider, u);
-            u.mainGui.open(u.player);
+
+            if (constants.buildAlternativeEnabled()) {
+                u.player.closeInventory();
+                u.player.performCommand(constants.buildAlternativeCommand());
+            }
+            else {
+                // Switch to the build menu.
+                u.mainGui = new BuildGui(provider, u);
+                u.mainGui.open(u.player);
+            }
         });
 
         // Explore
