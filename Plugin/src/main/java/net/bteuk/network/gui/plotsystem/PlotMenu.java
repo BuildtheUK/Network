@@ -5,10 +5,12 @@ import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkUser;
+import net.bteuk.network.utils.PlotUtils;
 import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.btuk.minecraft.gui.Gui;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -44,7 +46,7 @@ public class PlotMenu extends NetworkRefreshableGui {
             // Lime for owners, yellow for members.
             int difficulty = plotSQL.getInt("SELECT difficulty FROM plot_data WHERE id=" + plots.get(i) + ";");
             boolean isOwner = plotSQL.hasRow("SELECT uuid FROM plot_members WHERE uuid='" + user.player.getUniqueId() + "' AND id=" + plots.get(i) + " AND is_owner=1;");
-            setItem(slot, Utils.createItem(getPlotIcon(difficulty, isOwner), 1, Utils.title("Plot " + plots.get(i)), Utils.line("Click to open the menu of this plot.")),
+            setItem(slot, Utils.createItem(PlotUtils.getPlotIcon(difficulty, isOwner), 1, Utils.title("Plot " + plots.get(i)), Utils.line("Click to open the menu of this plot.")),
                     (NetworkUser u) -> {
                         // Delete this gui.
                         this.delete();
@@ -108,14 +110,5 @@ public class PlotMenu extends NetworkRefreshableGui {
                     u.mainGui = new BuildGui(provider, u);
                     u.mainGui.open(u.player);
                 });
-    }
-
-    private Material getPlotIcon(int difficulty, boolean isOwner) {
-        return switch (difficulty) {
-            case 1 -> isOwner ? Material.LIME_CONCRETE : Material.LIME_CONCRETE_POWDER;
-            case 2 -> isOwner ? Material.YELLOW_CONCRETE : Material.YELLOW_CONCRETE_POWDER;
-            case 3 -> isOwner ? Material.RED_CONCRETE : Material.RED_CONCRETE_POWDER;
-            default -> Material.BARRIER;
-        };
     }
 }
