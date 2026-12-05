@@ -108,7 +108,7 @@ public class BuildGui extends NetworkRefreshableGui {
         if (regionsJoinable)
             addMyRegionsOption(4);
 
-            // Trainee room option
+        // Trainee room option
         else {
             boolean trEnabled = constants.traineeRoomEnabled();
             boolean trHidden = user.player.hasPermission("uknet.traineeroom.hide");
