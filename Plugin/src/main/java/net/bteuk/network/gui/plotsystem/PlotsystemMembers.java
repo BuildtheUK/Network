@@ -124,7 +124,7 @@ public class PlotsystemMembers extends NetworkRefreshableGui {
                                     u.mainGui = null;
 
                                     // Switch back to plot info.
-                                    u.mainGui = new PlotInfo(provider, u, id);
+                                    u.mainGui = new PlotInfo(provider, u, id, null);
                                     u.mainGui.open(u.player);
                                 } else {
                                     u.player.sendMessage(ChatUtils.error("This player is not a member of your Plot."));
@@ -173,7 +173,7 @@ public class PlotsystemMembers extends NetworkRefreshableGui {
                     // Switch back to plot info.
                     if (regionType == RegionType.PLOT) {
 
-                        u.mainGui = new PlotInfo(provider, u, id);
+                        u.mainGui = new PlotInfo(provider, u, id, null);
                     } else {
 
                         u.mainGui = new ZoneInfo(provider, u, id, u.player.getUniqueId().toString());

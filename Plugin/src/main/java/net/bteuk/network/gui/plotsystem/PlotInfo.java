@@ -1,6 +1,5 @@
 package net.bteuk.network.gui.plotsystem;
 
-import lombok.Setter;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.api.PlotAPI;
 import net.bteuk.network.api.ServerAPI;
@@ -12,6 +11,7 @@ import net.bteuk.network.api.plotsystem.ReviewFeedback;
 import net.bteuk.network.api.plotsystem.SubmittedStatus;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
+import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.InviteMembers;
 import net.bteuk.network.gui.NetworkRefreshableGui;
@@ -32,6 +32,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.btuk.minecraft.gui.Gui;
 import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -42,6 +43,7 @@ import java.util.Objects;
 
 public class PlotInfo extends NetworkRefreshableGui {
 
+    private final Gui parentGui;
     private final int plotID;
     private final NetworkUser user;
     private final PlotAPI plotAPI;
@@ -54,10 +56,7 @@ public class PlotInfo extends NetworkRefreshableGui {
 
     private String plot_owner;
 
-    @Setter
-    private AcceptedPlotMenu acceptedPlotMenu;
-
-    public PlotInfo(GuiProvider provider, NetworkUser user, int plotID) {
+    public PlotInfo(GuiProvider provider, NetworkUser user, int plotID, Gui parentGui) {
 
         // Create the menu.
         super(provider, 27, Component.text("Plot " + plotID, NamedTextColor.AQUA, TextDecoration.BOLD));
@@ -71,6 +70,7 @@ public class PlotInfo extends NetworkRefreshableGui {
         this.eventAPI = provider.eventAPI();
         this.serverAPI = provider.serverAPI();
         this.roleAPI = provider.roles();
+        this.parentGui = parentGui;
     }
 
     public void createGui() {
@@ -99,18 +99,25 @@ public class PlotInfo extends NetworkRefreshableGui {
 
         int plotDifficulty = plotSQL.getInt("SELECT difficulty FROM plot_data " + "WHERE id=" + plotID + ";");
 
-        // Return
-        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the plot menu.")), (NetworkUser u) -> {
+        // Return Info
+        Component returnInfo = switch (parentGui) {
+            case null -> Utils.line("Open the my plots menu.");
+            case MyPlots _ -> Utils.line("Open the my plots menu.");
+            case AcceptedPlotMenu _ -> Utils.line("Open the accepted plots menu.");
+            case BuildGui _ -> Utils.line("Open the building menu.");
+            default -> Utils.line("Return to the last menu.");
+        };
 
-            // Switch back to the plot menu or the accepted plot menu.
-            if (status == PlotStatus.COMPLETED && acceptedPlotMenu != null) {
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), returnInfo), (NetworkUser u) -> {
+
+            // Switch back to the build menu, my plots menu or the accepted plot menu.
+            if (parentGui != null) {
                 this.deleteThis();
-                acceptedPlotMenu.setPlotInfo(null);
-                acceptedPlotMenu.open(u.player);
+                u.mainGui = parentGui;
+                parentGui.open(u.player);
             } else {
-                // Delete this gui.
                 this.delete();
-                u.mainGui = new PlotMenu(provider, u);
+                u.mainGui = new MyPlots(provider, u);
                 u.mainGui.open(u.player);
             }
         });
@@ -210,7 +217,7 @@ public class PlotInfo extends NetworkRefreshableGui {
             });
 
             setItem(19, Utils.createItem(Material.OAK_BOAT, 1, Utils.title("Invite Members"), Utils.line("Invite a new member to your plot."),
-                    Utils.line("n only invite online users.")), (NetworkUser u) -> {
+                    Utils.line("You can only invite online users.")), (NetworkUser u) -> {
 
                 String currentRole = roleAPI.getBuilderRole(u.getUuid()).join();
                 String nextRole = PromotionRoles.getNewRole(plotDifficulty, currentRole);
@@ -283,7 +290,7 @@ public class PlotInfo extends NetworkRefreshableGui {
 
                         // Switch back to plot menu.
                         Bukkit.getScheduler().scheduleSyncDelayedTask(provider.instance(), () -> {
-                            u.mainGui = new PlotMenu(provider, u);
+                            u.mainGui = new MyPlots(provider, u);
                             u.mainGui.open(u.player);
                         }, 20L);
 
@@ -415,13 +422,14 @@ public class PlotInfo extends NetworkRefreshableGui {
 
     @Override
     public void delete() {
-        if (acceptedPlotMenu != null) {
-            acceptedPlotMenu.delete();
-        } else {
-            deleteThis();
+        if (parentGui != null) {
+            parentGui.delete();
         }
+        deleteThis();
     }
 
+    // Deletes this menu only, not any parent menus. Used when using the back button only.
+    // All other closing of the menu should delete the parent menu to, through delete().
     public void deleteThis() {
         super.delete();
     }

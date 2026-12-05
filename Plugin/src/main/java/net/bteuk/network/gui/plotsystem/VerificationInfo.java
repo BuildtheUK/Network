@@ -44,7 +44,7 @@ public class VerificationInfo extends NetworkRefreshableGui {
                         Utils.line("Open the plot menu.")),
                 (NetworkUser u) -> {
                     this.delete();
-                    u.mainGui = new PlotMenu(provider, u);
+                    u.mainGui = new MyPlots(provider, u);
                     u.mainGui.open(u.player);
                 }
         );

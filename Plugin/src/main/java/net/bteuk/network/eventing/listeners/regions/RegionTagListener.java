@@ -79,7 +79,7 @@ public class RegionTagListener implements Listener {
                 // Reset the regionInfo gui
                 NetworkUser u = instance.getUser(p);
                 Objects.requireNonNull(u).mainGui.delete();
-                u.mainGui = new RegionInfo(provider, region, p.getUniqueId().toString());
+                u.mainGui = new RegionInfo(provider, region, p.getUniqueId().toString(), null);
             }
         }
     }

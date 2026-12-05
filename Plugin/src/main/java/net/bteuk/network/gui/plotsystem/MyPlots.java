@@ -15,17 +15,29 @@ import org.bukkit.Material;
 
 import java.util.ArrayList;
 
-public class PlotMenu extends NetworkRefreshableGui {
+public class MyPlots extends NetworkRefreshableGui {
 
     private final NetworkUser user;
     private final PlotSQL plotSQL;
+    private final Gui parentGui;
 
-    public PlotMenu(GuiProvider provider, NetworkUser user) {
+    public MyPlots(GuiProvider provider, NetworkUser user) {
 
-        super(provider, 45, Component.text("Plot Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
+        super(provider, 45, Component.text("My Plots", NamedTextColor.AQUA, TextDecoration.BOLD));
 
         this.user = user;
         this.plotSQL = provider.plotSQL();
+        this.parentGui = null;
+    }
+
+    // Used when opening the "My Plots" menu from the build menu directly, where the plots fill the bottom row
+    public MyPlots(GuiProvider provider, NetworkUser user, Gui parentGui) {
+
+        super(provider, 45, Component.text("My Plots", NamedTextColor.AQUA, TextDecoration.BOLD));
+
+        this.user = user;
+        this.plotSQL = provider.plotSQL();
+        this.parentGui = parentGui;
     }
 
     protected void createGui() {
@@ -53,7 +65,7 @@ public class PlotMenu extends NetworkRefreshableGui {
                         u.mainGui = null;
 
                         // Switch to plot info.
-                        u.mainGui = new PlotInfo(provider, u, plots.get(finalI));
+                        u.mainGui = new PlotInfo(provider, u, plots.get(finalI), this);
                         u.mainGui.open(u.player);
                     });
 
@@ -98,17 +110,40 @@ public class PlotMenu extends NetworkRefreshableGui {
                     u.mainGui.open(u.player);
                 });
 
-        // Return
-        setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1,
-                        Utils.title("Return"),
-                        Utils.line("Open the building menu.")),
-                (NetworkUser u) -> {
-                    // Delete this gui.
-                    this.delete();
+        // Return Info
+        Component returnInfo = switch (parentGui) {
+            case null -> Utils.line("Open the plots menu.");
+            case BuildGui _ -> Utils.line("Open the building menu.");
+            case PlotsystemMenu _ -> Utils.line("Open the plots menu.");
+            default -> Utils.line("Return to the last menu.");
+        };
 
-                    // Switch to plot info.
-                    u.mainGui = new BuildGui(provider, u);
-                    u.mainGui.open(u.player);
-                });
+        setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), returnInfo), (NetworkUser u) -> {
+
+            // Switch back to the build menu or plots menu.
+            if (parentGui != null) {
+                this.deleteThis();
+                u.mainGui = parentGui;
+                parentGui.open(u.player);
+            } else {
+                this.delete();
+                u.mainGui = new PlotsystemMenu(provider, u);
+                u.mainGui.open(u.player);
+            }
+        });
+    }
+
+    @Override
+    public void delete() {
+        if (parentGui != null) {
+            parentGui.delete();
+        }
+        deleteThis();
+    }
+
+    // Deletes this menu only, not any parent menus. Used when using the back button only.
+    // All other closing of the menu should delete the parent menu to, through delete().
+    public void deleteThis() {
+        super.delete();
     }
 }
