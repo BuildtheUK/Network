@@ -43,7 +43,7 @@ public class ChatListener implements Listener {
             try {
 
                 // Send a message and end an event.
-                e.getPlayer().sendMessage(moderation.getMutedComponent(e.getPlayer().getUniqueId().toString()));
+                e.getPlayer().sendMessage(moderation.getMutedComponentViaDB(e.getPlayer().getUniqueId().toString()));
                 return;
             } catch (NotMutedException ex) {
 
