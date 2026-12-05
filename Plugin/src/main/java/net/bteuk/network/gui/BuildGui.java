@@ -90,87 +90,87 @@ public class BuildGui extends NetworkRefreshableGui {
             navMenu.open(u.player);
         });
 
-        // Gets the information about the Tutorials User
-        User tutorialsUser = new User(this.user.player);
-        tutorialsUser.fetchDetailsByUUID(provider.tutorialsDBConnection(), log);
+        // Handles tutorial options - Shows only tutorial menu for newbies, else adds the tutorial option to the build menu if enabled.
+        if (constants.tutorials()) {
+            // Gets the information about the Tutorials User
+            User tutorialsUser = new User(this.user.player);
+            tutorialsUser.fetchDetailsByUUID(provider.tutorialsDBConnection(), log);
 
-        // Get compulsory tutorial
-        Tutorial[] compulsoryTutorials = Tutorial.fetchAll(true, true, null, provider.tutorialsDBConnection(), log);
-        if (compulsoryTutorials.length == 0) compulsoryTutorial = null;
-        else compulsoryTutorial = compulsoryTutorials[0];
+            // Get compulsory tutorial
+            Tutorial[] compulsoryTutorials = Tutorial.fetchAll(true, true, null, provider.tutorialsDBConnection(), log);
+            if (compulsoryTutorials.length == 0) compulsoryTutorial = null;
+            else compulsoryTutorial = compulsoryTutorials[0];
 
-        // Get the current unfinished lessons of the player
-        currentLessons = LessonObject.getUnfinishedLessonsOfPlayer(user.player.getUniqueId(), provider.tutorialsDBConnection(), log);
+            // Get the current unfinished lessons of the player
+            currentLessons = LessonObject.getUnfinishedLessonsOfPlayer(user.player.getUniqueId(), provider.tutorialsDBConnection(), log);
 
-        // Stage 1 - No Tutorial Done - Applicable if tutorials and compulsory tutorial is enabled only
-        if (constants.tutorials() && constants.compulsoryTutorial() && compulsoryTutorial != null && !tutorialsUser.bHasCompletedCompulsory &&
-                !user.player.hasPermission("uknet.tutorial.completed")) {
+            // Stage 1 - No Tutorial Done - Applicable if tutorials and compulsory tutorial is enabled only
+            if (constants.compulsoryTutorial() && compulsoryTutorial != null && !tutorialsUser.bHasCompletedCompulsory &&
+                    !user.player.hasPermission("uknet.tutorial.completed")) {
 
-            Role applicant = roleAPI.getRoleById("applicant");
+                Role applicant = roleAPI.getRoleById("applicant");
 
-            LessonObject compulsoryLesson = null;
-            for (LessonObject lesson : currentLessons) {
-                if (lesson.getTutorialID() == compulsoryTutorial.getTutorialID()) {
-                    compulsoryLesson = lesson;
-                    break;
+                LessonObject compulsoryLesson = null;
+                for (LessonObject lesson : currentLessons) {
+                    if (lesson.getTutorialID() == compulsoryTutorial.getTutorialID()) {
+                        compulsoryLesson = lesson;
+                        break;
+                    }
                 }
-            }
 
-            if (compulsoryLesson == null) {
-                // Compulsory not started
-                setItem(13, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Begin the Starter Tutorial"),
-                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
-                    // Switch to the tutorial.
-                    if (Event.addEvent(EventType.START_TUTORIAL, user.player.getUniqueId(), compulsoryTutorial.getTutorialID(), provider.tutorialsDBConnection(), log)) {
-                        switchServer(user);
+                if (compulsoryLesson == null) {
+                    // Compulsory not started
+                    setItem(13, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Begin the Starter Tutorial"),
+                            Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                        // Switch to the tutorial.
+                        if (Event.addEvent(EventType.START_TUTORIAL, user.player.getUniqueId(), compulsoryTutorial.getTutorialID(), provider.tutorialsDBConnection(), log)) {
+                            switchServer(user);
+                        } else {
+                            user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                        }
+                    });
+                }
+                else {
+                    final LessonObject compulsoryLessonF = compulsoryLesson;
+
+                    // Restart compulsory
+                    super.setItem(11, Utils.createItem(Material.BOOK, 1, Utils.title("Restart the Starter Tutorial"),
+                            Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                        // Switch to the tutorial.
+                        if (Event.addEvent(EventType.RESTART_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
+                            switchServer(user);
+                        else
+                            user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                    });
+
+                    // Resume compulsory
+                    super.setItem(15, Utils.createItem(Material.WRITABLE_BOOK, 1, Utils.title("Resume the Starter Tutorial"),
+                            Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
+                        // Switch to the tutorial.
+                        if (Event.addEvent(EventType.CONTINUE_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
+                            switchServer(user);
+                        else
+                            user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                    });
+                }
+                return;
+            }
+            else {
+                setItem(9, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Tutorials"), Utils.line("Click to open the tutorials menu.")), (NetworkUser u) -> {
+                    // Switch to the tutorials menu if it's online and enabled.
+                    // If the current server is already tutorials, run /tutorials to open the menu.
+                    if (constants.serverType() == ServerType.TUTORIAL) {
+                        u.player.closeInventory();
+                        u.player.performCommand("tutorials");
+                    } else if (constants.standalone() || globalSQL.hasRow("SELECT name FROM server_data WHERE " + "type='TUTORIAL' AND online=1;")) {
+                        u.mainGui = new TutorialsGui(provider, u);
+                        u.mainGui.open(u.player);
                     } else {
-                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
+                        u.player.closeInventory();
+                        u.player.sendMessage(ChatUtils.error("The tutorials server is offline! Please tell staff for brownie points!"));
                     }
                 });
             }
-            else {
-                final LessonObject compulsoryLessonF = compulsoryLesson;
-
-                // Restart compulsory
-                super.setItem(11, Utils.createItem(Material.BOOK, 1, Utils.title("Restart the Starter Tutorial"),
-                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
-                    // Switch to the tutorial.
-                    if (Event.addEvent(EventType.RESTART_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
-                        switchServer(user);
-                    else
-                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
-                });
-
-                // Resume compulsory
-                super.setItem(15, Utils.createItem(Material.WRITABLE_BOOK, 1, Utils.title("Resume the Starter Tutorial"),
-                        Utils.line("Gain the ").append(applicant == null ? Utils.line("Applicant") : applicant.getColouredRoleName()).append(Utils.line(" rank!"))), (NetworkUser u) -> {
-                    // Switch to the tutorial.
-                    if (Event.addEvent(EventType.CONTINUE_LESSON, user.player.getUniqueId(), compulsoryLessonF.getLessonID(), provider.tutorialsDBConnection(), log))
-                        switchServer(user);
-                    else
-                        user.sendMessage(Utils.error("A problem occurred, please let staff know"));
-                });
-            }
-            return;
-        }
-
-
-        // Tutorials
-        if (constants.tutorials()) {
-            setItem(9, Utils.createItem(Material.KNOWLEDGE_BOOK, 1, Utils.title("Tutorials"), Utils.line("Click to open the tutorials menu.")), (NetworkUser u) -> {
-                // Switch to the tutorials menu if it's online and enabled.
-                // If the current server is already tutorials, run /tutorials to open the menu.
-                if (constants.serverType() == ServerType.TUTORIAL) {
-                    u.player.closeInventory();
-                    u.player.performCommand("tutorials");
-                } else if (constants.standalone() || globalSQL.hasRow("SELECT name FROM server_data WHERE " + "type='TUTORIAL' AND online=1;")) {
-                    u.mainGui = new TutorialsGui(provider, u);
-                    u.mainGui.open(u.player);
-                } else {
-                    u.player.closeInventory();
-                    u.player.sendMessage(ChatUtils.error("The tutorials server is offline! Please tell staff for brownie points!"));
-                }
-            });
         }
 
         // Teleport to random unclaimed plot.

@@ -471,9 +471,10 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             commandManager.registerCommand(new Where(plotSQL, plotAPI, constants));
         }
 
+        commandManager.registerCommand(new LobbyCommand(lobby, constants));
+        commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
+
         if (!constants.standalone()) {
-            commandManager.registerCommand(new LobbyCommand(lobby, constants));
-            commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
             commandManager.registerCommand(new Server(globalSQL, constants, serverAPI));
         }
 
@@ -564,22 +565,21 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         // Create the rules-book.
         lobby.setGuiProvider(guiProvider);
         lobby.loadRules();
-        if (!constants.standalone()) {
-            if (constants.serverType() == ServerType.LOBBY) {
+        if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
 
-                // Set spawn-location and enable auto-spawn teleport when falling in the void.
-                lobby.setSpawn();
-                lobby.enableVoidTeleport();
+            // Set spawn-location and enable auto-spawn teleport when falling in the void.
+            lobby.setSpawn();
+            lobby.enableVoidTeleport();
 
-                lobby.reloadPortals();
+            lobby.reloadPortals();
 
+            if (constants.serverType() == ServerType.LOBBY)
                 // Set the rules-lectern.
                 lobby.setLectern();
-            }
-
-            // Set up the map.
-            lobby.reloadMap(commandManager);
         }
+
+        // Set up the map.
+        lobby.reloadMap(commandManager);
 
         commandManager.enableCommands();
 
