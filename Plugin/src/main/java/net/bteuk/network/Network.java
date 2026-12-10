@@ -573,15 +573,19 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         lobby.loadRules();
         if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
 
-            // Set spawn-location and enable auto-spawn teleport when falling in the void.
+            // Set spawn-location.
             lobby.setSpawn();
-            lobby.enableVoidTeleport();
 
             lobby.reloadPortals();
 
-            if (constants.serverType() == ServerType.LOBBY)
+            if (constants.serverType() == ServerType.LOBBY) {
+
                 // Set the rules-lectern.
                 lobby.setLectern();
+
+                // Enable auto-spawn teleport when falling in the void.
+                lobby.enableVoidTeleport();
+            }
         }
 
         // Set up the map.
