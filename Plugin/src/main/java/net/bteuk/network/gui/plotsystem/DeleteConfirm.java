@@ -42,7 +42,7 @@ public class DeleteConfirm extends NetworkRefreshableGui {
                     // Then add server event to delete plot or zone.
                     if (regionType == RegionType.PLOT) {
 
-                        u.mainGui = new PlotMenu(provider, u);
+                        u.mainGui = new MyPlots(provider, u);
                         u.player.closeInventory();
                         u.sendMessage(ChatUtils.success("Deleting plot %s...", String.valueOf(id)));
 
@@ -75,7 +75,7 @@ public class DeleteConfirm extends NetworkRefreshableGui {
             // Switch back to plot or zone info.
             if (regionType == RegionType.PLOT) {
 
-                u.mainGui = new PlotInfo(provider, u, id);
+                u.mainGui = new PlotInfo(provider, u, id, null);
             } else if (regionType == RegionType.ZONE) {
 
                 u.mainGui = new ZoneInfo(provider, u, id, u.player.getUniqueId().toString());

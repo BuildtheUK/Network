@@ -146,7 +146,7 @@ public class RegionRequestMenu extends NetworkRefreshableGui {
             this.delete();
 
             // Switch to region menu.
-            u.mainGui = new RegionMenu(provider, u);
+            u.mainGui = new MyRegions(provider, u);
             u.mainGui.open(u.player);
         });
     }

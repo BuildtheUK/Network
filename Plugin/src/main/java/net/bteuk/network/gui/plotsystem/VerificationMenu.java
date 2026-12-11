@@ -90,7 +90,7 @@ public class VerificationMenu extends NetworkMultiPageGui {
             u.mainGui = null;
 
             // Switch to plot info.
-            u.mainGui = new PlotMenu(provider, u);
+            u.mainGui = new MyPlots(provider, u);
             u.mainGui.open(u.player);
         }, Utils.line("Open the plot menu."));
     }

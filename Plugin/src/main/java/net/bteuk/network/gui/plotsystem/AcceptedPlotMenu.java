@@ -145,7 +145,7 @@ public class AcceptedPlotMenu extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Return to the plot menu.
-            u.mainGui = new PlotMenu(provider, u);
+            u.mainGui = new MyPlots(provider, u);
             u.mainGui.open(u.player);
         });
     }
@@ -169,10 +169,9 @@ public class AcceptedPlotMenu extends NetworkRefreshableGui {
         setItem(slot, guiItem, (NetworkUser u) -> {
             // Switch to plot info.
             if (plotInfo != null) {
-                plotInfo.deleteThis();
+                plotInfo.deleteThis(); // Delete any existing plot info gui
             }
-            plotInfo = new PlotInfo(provider, u, plotID);
-            plotInfo.setAcceptedPlotMenu(this);
+            plotInfo = new PlotInfo(provider, u, plotID, this);
             plotInfo.open(u.player);
         });
     }

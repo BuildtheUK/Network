@@ -152,7 +152,7 @@ public class RegionMembers extends NetworkRefreshableGui {
                     this.delete();
                     u.mainGui = null;
 
-                    u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+                    u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), null);
                     u.mainGui.open(u.player);
                 });
             } else {
@@ -195,7 +195,7 @@ public class RegionMembers extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Switch back to plot info.
-            u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+            u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), null);
             u.mainGui.open(u.player);
         });
     }

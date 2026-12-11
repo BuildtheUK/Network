@@ -7,7 +7,7 @@ import net.bteuk.network.api.plotsystem.ReviewFeedback;
 import net.bteuk.network.commands.tabcompleters.FixedArgSelector;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.plotsystem.PlotInfo;
-import net.bteuk.network.gui.plotsystem.PlotMenu;
+import net.bteuk.network.gui.plotsystem.MyPlots;
 import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
@@ -73,7 +73,7 @@ public class Plot extends AbstractCommand {
         if (u.mainGui != null) {
             u.mainGui.delete();
         }
-        u.mainGui = new PlotMenu(provider, u);
+        u.mainGui = new MyPlots(provider, u);
         u.mainGui.open(u.player);
     }
 
@@ -99,7 +99,7 @@ public class Plot extends AbstractCommand {
         if (u.mainGui != null) {
             u.mainGui.delete();
         }
-        u.mainGui = new PlotInfo(provider, u, plot);
+        u.mainGui = new PlotInfo(provider, u, plot, null);
         u.mainGui.open(u.player);
     }
 
@@ -150,7 +150,7 @@ public class Plot extends AbstractCommand {
 
         NetworkUser user = provider.instance().getUser(player);
         if (user != null) {
-            user.mainGui = new PlotInfo(provider, user, plot);
+            user.mainGui = new PlotInfo(provider, user, plot, null);
         }
 
         // Create book.
