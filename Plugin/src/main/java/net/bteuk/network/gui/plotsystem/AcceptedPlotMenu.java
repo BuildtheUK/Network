@@ -145,7 +145,7 @@ public class AcceptedPlotMenu extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Return to the plot menu.
-            u.mainGui = new MyPlots(provider, u);
+            u.mainGui = new MyPlots(provider, u, null);
             u.mainGui.open(u.player);
         });
     }

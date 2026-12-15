@@ -42,7 +42,7 @@ public class DeleteConfirm extends NetworkRefreshableGui {
                     // Then add server event to delete plot or zone.
                     if (regionType == RegionType.PLOT) {
 
-                        u.mainGui = new MyPlots(provider, u);
+                        u.mainGui = new MyPlots(provider, u, null);
                         u.player.closeInventory();
                         u.sendMessage(ChatUtils.success("Deleting plot %s...", String.valueOf(id)));
 

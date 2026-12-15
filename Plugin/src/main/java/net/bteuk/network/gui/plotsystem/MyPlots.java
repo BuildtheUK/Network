@@ -21,15 +21,6 @@ public class MyPlots extends NetworkRefreshableGui {
     private final PlotSQL plotSQL;
     private final Gui parentGui;
 
-    public MyPlots(GuiProvider provider, NetworkUser user) {
-
-        super(provider, 45, Component.text("My Plots", NamedTextColor.AQUA, TextDecoration.BOLD));
-
-        this.user = user;
-        this.plotSQL = provider.plotSQL();
-        this.parentGui = null;
-    }
-
     // Used when opening the "My Plots" menu from the build menu directly, where the plots fill the bottom row
     public MyPlots(GuiProvider provider, NetworkUser user, Gui parentGui) {
 

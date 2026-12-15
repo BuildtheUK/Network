@@ -117,7 +117,7 @@ public class PlotInfo extends NetworkRefreshableGui {
                 parentGui.open(u.player);
             } else {
                 this.delete();
-                u.mainGui = new MyPlots(provider, u);
+                u.mainGui = new MyPlots(provider, u, null);
                 u.mainGui.open(u.player);
             }
         });
@@ -290,7 +290,7 @@ public class PlotInfo extends NetworkRefreshableGui {
 
                         // Switch back to plot menu.
                         Bukkit.getScheduler().scheduleSyncDelayedTask(provider.instance(), () -> {
-                            u.mainGui = new MyPlots(provider, u);
+                            u.mainGui = new MyPlots(provider, u, null);
                             u.mainGui.open(u.player);
                         }, 20L);
 

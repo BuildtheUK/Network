@@ -73,7 +73,7 @@ public class Plot extends AbstractCommand {
         if (u.mainGui != null) {
             u.mainGui.delete();
         }
-        u.mainGui = new MyPlots(provider, u);
+        u.mainGui = new MyPlots(provider, u, null);
         u.mainGui.open(u.player);
     }
 
