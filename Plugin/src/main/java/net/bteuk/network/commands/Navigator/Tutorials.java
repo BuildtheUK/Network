@@ -47,7 +47,6 @@ public class Tutorials extends AbstractCommand  {
 
         if (constants.serverType() == ServerType.TUTORIAL) {
             user.player.closeInventory();
-            user.player.performCommand("tutorials");
         } else if (constants.standalone() || provider.globalSQL().hasRow("SELECT name FROM server_data WHERE " + "type='TUTORIAL' AND online=1;")) {
             user.mainGui = new TutorialsGui(provider, user);
             user.mainGui.open(user.player);

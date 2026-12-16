@@ -108,6 +108,7 @@ import net.bteuk.network.socket.NetworkSocketHandler;
 import net.bteuk.network.sql.GlobalSQL;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkConfig;
+import net.bteuk.network.utils.NetworkConfigManager;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.SwitchServer;
@@ -202,6 +203,8 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
     private Constants constants;
 
+    private NetworkConfig networkConfig;
+
     @Getter
     private ServerAPI serverAPI;
 
@@ -243,10 +246,10 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         // Update the config to the latest version if it's outdated.
         // It will copy over any keys that remain the same.
         // This will also set the status variable to access the config project-wide.
-        NetworkConfig networkConfig = new NetworkConfig(this);
-        networkConfig.updateConfig();
+        NetworkConfigManager networkConfigManager = new NetworkConfigManager(this);
+        networkConfigManager.updateConfig();
 
-        if (!networkConfig.getConfig().getBoolean("enabled")) {
+        if (!networkConfigManager.getConfig().getBoolean("enabled")) {
 
             getLogger().warning("The config must be configured before the plugin can be enabled!");
             getLogger().warning("Please edit the database values in the config, give the server a unique name and " + "then set 'enabled: true'");
@@ -254,30 +257,32 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             return;
         }
 
+        networkConfig = new NetworkConfig(networkConfigManager);
+
         constants = networkConfig.getConstants();
 
         // Setup MySQL
         try {
             DatabaseInit init = new DatabaseInit();
-            String host = networkConfig.getConfig().getString("host");
-            int port = networkConfig.getConfig().getInt("port");
-            String username = networkConfig.getConfig().getString("username");
-            String password = networkConfig.getConfig().getString("password");
+            String host = networkConfigManager.getConfig().getString("host");
+            int port = networkConfigManager.getConfig().getInt("port");
+            String username = networkConfigManager.getConfig().getString("username");
+            String password = networkConfigManager.getConfig().getString("password");
 
             // Global Database
-            String globalDatabase = networkConfig.getConfig().getString("database.global");
+            String globalDatabase = networkConfigManager.getConfig().getString("database.global");
             DataSource globalDataSource = init.mysqlSetup(globalDatabase, host, port, username, password);
             globalSQL = new GlobalSQL(globalDataSource, constants);
 
             // Region Database
-            String regionDatabase = networkConfig.getConfig().getString("database.region");
+            String regionDatabase = networkConfigManager.getConfig().getString("database.region");
             DataSource regionDataSource = init.mysqlSetup(regionDatabase, host, port, username, password);
             if (constants.regionsEnabled()) {
                 regionSQL = new RegionSQL(regionDataSource);
             }
 
             // Plot Database
-            String plotDatabase = networkConfig.getConfig().getString("database.plot");
+            String plotDatabase = networkConfigManager.getConfig().getString("database.plot");
             DataSource plotDataSource = init.mysqlSetup(plotDatabase, host, port, username, password);
             if (constants.plotSystemEnabled()) {
                 plotSQL = new PlotSQL(plotDataSource);
@@ -305,11 +310,11 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             tutorialsDBConnection = new DBConnection();
 
             // Extract database details from the config
-            String szHost = networkConfig.getConfig().getString("tutorials.database.host");
-            int iPort = networkConfig.getConfig().getInt("tutorials.database.port");
-            String szDBName = networkConfig.getConfig().getString("tutorials.database.name");
-            String szUsername = networkConfig.getConfig().getString("tutorials.database.username");
-            String szPassword = networkConfig.getConfig().getString("tutorials.database.password");
+            String szHost = networkConfigManager.getConfig().getString("tutorials.database.host");
+            int iPort = networkConfigManager.getConfig().getInt("tutorials.database.port");
+            String szDBName = networkConfigManager.getConfig().getString("tutorials.database.name");
+            String szUsername = networkConfigManager.getConfig().getString("tutorials.database.username");
+            String szPassword = networkConfigManager.getConfig().getString("tutorials.database.password");
 
             // Set up the DBConnection object with details
             tutorialsDBConnection.externalMySQLSetup(szHost, iPort, szDBName, szUsername, szPassword);
@@ -420,7 +425,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             }
         }
 
-
         // Register events.
         new PreJoinServer(this, constants, moderation);
 
@@ -444,7 +448,8 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         Back back = new Back(this, constants, eventAPI, serverAPI, previousLocationTracker);
         commandManager.registerCommand(back);
 
-        final GuiProvider guiProvider = new GuiProvider(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI, nightvision,
+        final GuiProvider guiProvider = new GuiProvider(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI,
+                nightvision,
                 roleAPI, tutorialsDBConnection, chat, moderation, previousLocationTracker, messageSender);
 
         // Create the navigator.
@@ -458,12 +463,13 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         commandManager.registerCommand(new NavigatorCommand(navigator, this));
         commandManager.registerCommand(new Explore(this, guiProvider));
         commandManager.registerCommand(new Build(this, guiProvider));
-        if (constants.tutorials())
+        if (constants.tutorials() && constants.serverType() != ServerType.TUTORIAL)
             commandManager.registerCommand(new Tutorials(this, guiProvider));
         commandManager.registerCommand(new Settings(this, guiProvider));
 
         if (constants.tpllEnabled()) {
-            tpll = new Tpll(this, terraminusminusService, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, globalSQL, previousLocationTracker);
+            tpll = new Tpll(this, terraminusminusService, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, globalSQL,
+                    previousLocationTracker);
             commandManager.registerCommand(tpll);
         }
 
@@ -471,9 +477,10 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             commandManager.registerCommand(new Where(plotSQL, plotAPI, constants));
         }
 
+        commandManager.registerCommand(new LobbyCommand(lobby, constants));
+        commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
+
         if (!constants.standalone()) {
-            commandManager.registerCommand(new LobbyCommand(lobby, constants));
-            commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
             commandManager.registerCommand(new Server(globalSQL, constants, serverAPI));
         }
 
@@ -564,22 +571,25 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         // Create the rules-book.
         lobby.setGuiProvider(guiProvider);
         lobby.loadRules();
-        if (!constants.standalone()) {
+        if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
+
+            // Set spawn-location.
+            lobby.setSpawn();
+
+            lobby.reloadPortals();
+
             if (constants.serverType() == ServerType.LOBBY) {
-
-                // Set spawn-location and enable auto-spawn teleport when falling in the void.
-                lobby.setSpawn();
-                lobby.enableVoidTeleport();
-
-                lobby.reloadPortals();
 
                 // Set the rules-lectern.
                 lobby.setLectern();
-            }
 
-            // Set up the map.
-            lobby.reloadMap(commandManager);
+                // Enable auto-spawn teleport when falling in the void.
+                lobby.enableVoidTeleport();
+            }
         }
+
+        // Set up the map.
+        lobby.reloadMap(commandManager);
 
         commandManager.enableCommands();
 

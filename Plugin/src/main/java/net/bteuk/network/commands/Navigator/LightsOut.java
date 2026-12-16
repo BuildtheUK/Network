@@ -4,7 +4,6 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import lombok.extern.java.Log;
 import net.bteuk.network.Network;
 import net.bteuk.network.commands.AbstractCommand;
-import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.utils.NetworkUser;
 import org.btuk.network.lib.utils.ChatUtils;

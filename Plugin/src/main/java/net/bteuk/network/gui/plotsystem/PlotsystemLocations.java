@@ -1,7 +1,6 @@
 package net.bteuk.network.gui.plotsystem;
 
 import net.bteuk.network.api.entity.NetworkLocation;
-import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
 import net.bteuk.network.papercore.LocationAdapter;
@@ -115,14 +114,14 @@ public class PlotsystemLocations extends NetworkRefreshableGui {
         // Return
         setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1,
                         Utils.title("Return"),
-                        Utils.line("Open the building menu.")),
+                        Utils.line("Open the plots menu.")),
                 (NetworkUser u) -> {
 
                     // Delete this gui.
                     this.delete();
 
                     // Switch to plot info.
-                    u.mainGui = new BuildGui(provider, u);
+                    u.mainGui = new PlotsystemMenu(provider, u);
                     u.mainGui.open(u.player);
                 });
     }

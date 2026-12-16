@@ -1,7 +1,6 @@
 package net.bteuk.network.commands;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import net.bteuk.network.Network;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.core.Constants;
 import org.btuk.network.lib.utils.ChatUtils;

@@ -57,7 +57,7 @@ public class DeniedPlotFeedback extends NetworkRefreshableGui {
             int finalI = i;
             setItem(slot, Utils.createItem(Material.WRITTEN_BOOK, 1, Utils.title("Feedback for submission " + i), Utils.line("Click to view feedback for this submission."),
                             Utils.line("Reviewed by ").append(Component.text(globalSQL.getString("SELECT name FROM player_data WHERE " + "uuid='" + plotSQL.getString(
-                                    "SELECT reviewer FROM plot_review WHERE plot_id=" + plotID + " " + "AND uuid='" + uuid + "' AND attempt=" + i + ";") + "';"),
+                                            "SELECT reviewer FROM plot_review WHERE plot_id=" + plotID + " " + "AND uuid='" + uuid + "' AND attempt=" + i + ";") + "';"),
                                     NamedTextColor.GRAY))),
 
                     (NetworkUser u) -> {
@@ -90,7 +90,7 @@ public class DeniedPlotFeedback extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Switch back to plot menu.
-            u.mainGui = new PlotInfo(provider, u, plotID);
+            u.mainGui = new PlotInfo(provider, u, plotID, null);
             u.mainGui.open(u.player);
         });
     }

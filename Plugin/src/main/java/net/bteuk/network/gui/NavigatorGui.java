@@ -3,20 +3,15 @@ package net.bteuk.network.gui;
 import net.bteuk.network.api.EventAPI;
 import net.bteuk.network.api.ServerAPI;
 import net.bteuk.network.api.entity.NetworkLocation;
-import net.bteuk.network.commands.Nightvision;
 import net.bteuk.network.commands.navigation.Back;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
 import net.bteuk.network.gui.navigation.ExploreGui;
-import net.bteuk.network.gui.tutorials.TutorialsGui;
 import net.bteuk.network.lobby.Lobby;
 import net.bteuk.network.papercore.LocationAdapter;
 import net.bteuk.network.papercore.PlayerAdapter;
 import net.bteuk.network.sql.GlobalSQL;
-import net.bteuk.network.survey.SurveyBook;
-import net.bteuk.network.utils.LightsOut;
 import net.bteuk.network.utils.NetworkUser;
-import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.Utils;
 import net.bteuk.network.utils.staff.Moderation;
 import net.kyori.adventure.text.Component;
@@ -25,7 +20,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffectType;
 
 public class NavigatorGui extends NetworkGui {
 
@@ -41,32 +35,37 @@ public class NavigatorGui extends NetworkGui {
         Moderation moderation = provider.moderation();
 
         // Spawn
-        if (!constants.standalone()) {
-            setItem(1, Utils.createItem(Material.LIGHT_BLUE_BED, 1, Utils.title("Lobby"), Utils.line("Teleport to the lobby.")), (NetworkUser u) -> {
+        setItem(1, Utils.createItem(Material.LIGHT_BLUE_BED, 1, Utils.title("Lobby"), Utils.line("Teleport to the lobby.")), (NetworkUser u) -> {
+            u.player.closeInventory();
+
+            // If server is Lobby, teleport to spawn.
+            NetworkLocation location = LocationAdapter.adapt(u.player.getLocation());
+            if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
+
+                provider.previousLocationTracker().setPreviousCoordinate(u.player.getUniqueId().toString(), location);
+                u.player.teleport(lobby.getSpawn());
+                u.player.sendMessage(ChatUtils.success("Teleported to the lobby."));
+            } else {
+
+                // Set teleport event to go to spawn.
                 u.player.closeInventory();
-
-                // If server is Lobby, teleport to spawn.
-                NetworkLocation location = LocationAdapter.adapt(u.player.getLocation());
-                if (constants.serverType() == ServerType.LOBBY) {
-
-                    provider.previousLocationTracker().setPreviousCoordinate(u.player.getUniqueId().toString(), location);
-                    u.player.teleport(lobby.getSpawn());
-                    u.player.sendMessage(ChatUtils.success("Teleported to the lobby."));
-                } else {
-
-                    // Set teleport event to go to spawn.
-                    u.player.closeInventory();
-                    eventAPI.createTeleportEvent(true, u.player.getUniqueId().toString(), "teleport spawn", location);
-                    serverAPI.switchServer(PlayerAdapter.adapt(u.player), globalSQL.getString("SELECT " + "name FROM server_data WHERE type='LOBBY';"));
-                }
-            });
-        }
+                eventAPI.createTeleportEvent(true, u.player.getUniqueId().toString(), "teleport spawn", location);
+                serverAPI.switchServer(PlayerAdapter.adapt(u.player), globalSQL.getString("SELECT " + "name FROM server_data WHERE type='LOBBY';"));
+            }
+        });
 
         // Build
         setItem(3, Utils.createItem(Material.DIAMOND_PICKAXE, 1, Utils.title("Build"), Utils.line("Click to open the build menu.")), (NetworkUser u) -> {
-            // Switch to the build menu.
-            u.mainGui = new BuildGui(provider, u);
-            u.mainGui.open(u.player);
+
+            if (constants.buildAlternativeEnabled()) {
+                u.player.closeInventory();
+                u.player.performCommand(constants.buildAlternativeCommand());
+            }
+            else {
+                // Switch to the build menu.
+                u.mainGui = new BuildGui(provider, u);
+                u.mainGui.open(u.player);
+            }
         });
 
         // Explore

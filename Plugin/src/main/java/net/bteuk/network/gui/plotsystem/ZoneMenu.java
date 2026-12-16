@@ -1,6 +1,5 @@
 package net.bteuk.network.gui.plotsystem;
 
-import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
 import net.bteuk.network.sql.PlotSQL;
@@ -20,7 +19,7 @@ public class ZoneMenu extends NetworkRefreshableGui {
 
     public ZoneMenu(GuiProvider provider, NetworkUser user) {
 
-        super(provider, 45, Component.text("Zone Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
+        super(provider, 45, Component.text("My Zones", NamedTextColor.AQUA, TextDecoration.BOLD));
 
         this.user = user;
         this.plotSQL = provider.plotSQL();
@@ -118,7 +117,7 @@ public class ZoneMenu extends NetworkRefreshableGui {
         // Return
         setItem(44, Utils.createItem(Material.SPRUCE_DOOR, 1,
                         Utils.title("Return"),
-                        Utils.line("Open the building menu.")),
+                        Utils.line("Open the plots menu.")),
                 (NetworkUser u) -> {
 
                     // Delete this gui.
@@ -126,7 +125,7 @@ public class ZoneMenu extends NetworkRefreshableGui {
                     u.mainGui = null;
 
                     // Switch to plot info.
-                    u.mainGui = new BuildGui(provider, u);
+                    u.mainGui = new PlotsystemMenu(provider, u);
                     u.mainGui.open(u.player);
                 });
     }

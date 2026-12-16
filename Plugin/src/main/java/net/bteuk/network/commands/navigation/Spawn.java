@@ -51,7 +51,7 @@ public class Spawn extends AbstractCommand {
 
         // If server is Lobby, teleport to spawn.
         NetworkLocation location = LocationAdapter.adapt(player.getLocation());
-        if (constants.serverType() == ServerType.LOBBY) {
+        if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
 
             previousLocationTracker.setPreviousCoordinate(player.getUniqueId().toString(), location);
             player.teleport(lobby.getSpawn());

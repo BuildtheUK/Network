@@ -1,10 +1,10 @@
 package net.bteuk.network.gui.regions;
 
 import net.bteuk.network.eventing.listeners.regions.RegionTagListener;
+import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.InviteMembers;
 import net.bteuk.network.gui.NetworkRefreshableGui;
-import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.papercore.LocationAdapter;
 import net.bteuk.network.papercore.PlayerAdapter;
 import net.bteuk.network.regions.Region;
@@ -18,6 +18,8 @@ import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.btuk.minecraft.gui.Gui;
+import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -26,6 +28,7 @@ import java.util.Optional;
 
 public class RegionInfo extends NetworkRefreshableGui {
 
+    private final Gui parentGui;
     private final Region region;
     private final String uuid;
     private final GlobalSQL globalSQL;
@@ -35,10 +38,11 @@ public class RegionInfo extends NetworkRefreshableGui {
 
     private boolean actionActive = false;
 
-    public RegionInfo(GuiProvider provider, Region region, String uuid) {
+    public RegionInfo(GuiProvider provider, Region region, String uuid, Gui parentGui) {
 
         super(provider, 27, Component.text("Region " + provider.regionManager().getTag(region, uuid), NamedTextColor.AQUA, TextDecoration.BOLD));
 
+        this.parentGui = parentGui;
         this.region = region;
         this.uuid = uuid;
         this.globalSQL = provider.globalSQL();
@@ -71,7 +75,7 @@ public class RegionInfo extends NetworkRefreshableGui {
             u.player.closeInventory();
             this.delete();
 
-            u.mainGui = new RegionMenu(provider, u);
+            u.mainGui = new MyRegions(provider, u);
         });
 
         // Set region tag.
@@ -228,9 +232,45 @@ public class RegionInfo extends NetworkRefreshableGui {
             this.delete();
 
             // Switch to plot info.
-            u.mainGui = new RegionMenu(provider, u);
+            u.mainGui = new MyRegions(provider, u);
             u.mainGui.open(u.player);
         });
+
+        // Return Info
+        Component returnInfo = switch (parentGui) {
+            case null -> Utils.line("Open the build menu.");
+            case BuildGui _ -> Utils.line("Open the building menu.");
+            case MyRegions _ -> Utils.line("Open the my regions menu.");
+            default -> Utils.line("Return to the last menu.");
+        };
+
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), returnInfo), (NetworkUser u) -> {
+
+            // Switch back to the build menu, my plots menu or the accepted plot menu.
+            if (parentGui != null) {
+                this.deleteThis();
+                u.mainGui = parentGui;
+                parentGui.open(u.player);
+            } else {
+                this.delete();
+                u.mainGui = new BuildGui(provider, u);
+                u.mainGui.open(u.player);
+            }
+        });
+    }
+
+    @Override
+    public void delete() {
+        if (parentGui != null) {
+            parentGui.delete();
+        }
+        deleteThis();
+    }
+
+    // Deletes this menu only, not any parent menus. Used when using the back button only.
+    // All other closing of the menu should delete the parent menu to, through delete().
+    public void deleteThis() {
+        super.delete();
     }
 
     @Override

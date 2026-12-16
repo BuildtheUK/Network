@@ -18,7 +18,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RegionMenu extends NetworkRefreshableGui {
+public class MyRegions extends NetworkRefreshableGui {
 
     private final NetworkUser user;
 
@@ -26,9 +26,9 @@ public class RegionMenu extends NetworkRefreshableGui {
 
     private int page;
 
-    public RegionMenu(GuiProvider provider, NetworkUser user) {
+    public MyRegions(GuiProvider provider, NetworkUser user) {
 
-        super(provider, 45, Component.text("Region Menu", NamedTextColor.AQUA, TextDecoration.BOLD));
+        super(provider, 45, Component.text("My Regions", NamedTextColor.AQUA, TextDecoration.BOLD));
 
         this.user = user;
 
@@ -120,11 +120,8 @@ public class RegionMenu extends NetworkRefreshableGui {
 
             setItem(slot, getGuiItem(regionMember, status), (NetworkUser u) -> {
 
-                // Delete this gui.
-                this.delete();
-
                 // Switch to region info.
-                u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+                u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), this);
                 u.mainGui.open(u.player);
             });
 
