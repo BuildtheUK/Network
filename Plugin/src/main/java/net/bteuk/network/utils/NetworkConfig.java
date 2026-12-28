@@ -1,106 +1,31 @@
 package net.bteuk.network.utils;
 
-import lombok.Getter;
 import lombok.extern.java.Log;
-import net.bteuk.network.Network;
 import net.bteuk.network.api.entity.NetworkLocation;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
 import org.apache.logging.log4j.util.Strings;
 import org.bukkit.configuration.file.FileConfiguration;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 @Log
 public class NetworkConfig {
+    private final NetworkConfigManager configManager;
 
-    @Getter
-    private FileConfiguration config;
+    private Constants constants;
 
-    private final Network instance;
-
-    public NetworkConfig(Network instance) {
-        this.instance = instance;
-
-        // Create a config instance.
-        config = instance.getConfig();
+    public NetworkConfig(NetworkConfigManager configManager) {
+        this.configManager = configManager;
     }
 
-    // Get old config version.
-    private String configVersion() {
+    public void reloadConfig() {
+        log.info("Loading constants from config file...");
 
-        String version = config.getString("version");
-        // If null return default.
-        return Objects.requireNonNullElse(version, "1.0.0");
-    }
-
-    // Get latest config version.
-    private String latestVersion() {
-        String version = Objects.requireNonNull(config.getDefaults()).getString("version");
-        // If null return default.
-        return Objects.requireNonNullElse(version, "1.10.0");
-    }
-
-    // Update config if the version is outdated.
-    public void updateConfig() {
-
-        String version = configVersion();
-
-        if (!version.equals(latestVersion())) {
-            log.info("Your config version is outdated, updating to latest version!");
-
-            // Get old config values, these are needed to add them back after updating.
-            Map<String, Object> values = config.getValues(true);
-
-            // Generate a new config file from the default config.
-            // Copy any values that can be reused.
-            // Delete the current config and set the new one.
-            File configFile = new File(instance.getDataFolder(), "config.yml");
-
-            if (!configFile.delete()) {
-
-                // Something went wrong.
-                log.warning("The old config file could not be deleted!");
-                return;
-            }
-
-            // Copy the default config and get it.
-            instance.saveDefaultConfig();
-            instance.reloadConfig();
-            config = instance.getConfig();
-
-            for (Map.Entry<String, Object> value : values.entrySet()) {
-
-                if (config.contains(value.getKey())) {
-
-                    // Check if this is a configuration section, if true skip.
-                    if (config.isConfigurationSection(value.getKey())) {
-                        continue;
-                    }
-
-                    // Skip the version since that needs to be the latest value.
-                    if (value.getKey().equals("version")) {
-                        continue;
-                    }
-                    config.set(value.getKey(), value.getValue());
-                }
-            }
-
-            instance.saveConfig();
-            config = instance.getConfig();
-            log.info("Updated config to version " + config.getString("version"));
-        } else {
-            log.info("The config is up to date!");
-        }
-    }
-
-    public net.bteuk.network.core.Constants getConstants() {
-        log.info("Loading constants from config...");
+        // Get config file
+        FileConfiguration config = configManager.getConfig();
 
         // Set the server name from config.
         String serverName = config.getString("server_name");
@@ -131,8 +56,6 @@ public class NetworkConfig {
 
         boolean llEnabled = config.getBoolean("ll_enabled");
 
-        boolean progressMap = config.getBoolean("ProgressMap.enabled");
-
         boolean progression = config.getBoolean("progression.enabled");
         boolean announceOverallLevelUps = config.getBoolean("progression.announce_level-ups.overall");
         boolean announceSeasonalLevelUps = config.getBoolean("progression.announce_level-ups.seasonal");
@@ -155,7 +78,7 @@ public class NetworkConfig {
         boolean motdEnabled = config.getBoolean("motd.enabled");
         String motdText = config.getString("motd.text", "");
 
-        String earthWorld = config.getString("regions.earth_world", "earth");
+        String earthDimension = config.getString("regions.earth_dimension", "overworld");
 
         String minrankGeneration = config.getString("minrank_generation", "Jr.Builder");
         String minrankRegionClaim = config.getString("minrank_regionclaim", "Jr.Builder");
@@ -165,17 +88,19 @@ public class NetworkConfig {
 
         boolean moderationEnabled = config.getBoolean("staff.moderation.enabled");
 
-        boolean warpsEnabled = config.getBoolean("warps_enabled");
+        boolean warpsEnabled = config.getBoolean("explore.warps_enabled");
+        boolean alternativeWarpsEnabled = config.getBoolean("explore.alternative_command.enabled");
+        String alternativeWarpsCommand = config.getString("explore.alternative_command.command");
+
+        boolean traineeRoomEnabled = config.getBoolean("build.trainee_room_enabled");
+        boolean alternativeBuildEnabled = config.getBoolean("build.alternative_command.enabled");
+        String alternativeBuildCommand = config.getString("build.alternative_command.command");
 
         boolean homesEnabled = config.getBoolean("homes_enabled");
 
         boolean announcePromotions = config.getBoolean("chat.announce_promotions");
 
-        String discordLink = config.getString("discord", Strings.EMPTY);
-
         boolean skullsEnabled = config.getBoolean("skulls_plugin_enabled");
-
-        String progressMapLink = config.getString("ProgressMap.Link", Strings.EMPTY);
 
         String chatSocketOutputIP = config.getString("chat.socket.output.IP");
         int chatSocketOutputPort = config.getInt("chat.socket.output.port");
@@ -185,9 +110,6 @@ public class NetworkConfig {
 
         boolean regionStaffRequestAlways = config.getBoolean("regions.staff_request.always");
         int regionStaffRequestRadius = config.getInt("regions.staff_request.radius", 0);
-
-        int progressMapID = config.getInt("ProgressMap.ProgressMapID");
-        String mapHubAPIKey = config.getString("ProgressMap.MapHubAPIKey");
 
         int navigationRadius = config.getInt("navigation_radius", 200);
 
@@ -204,12 +126,24 @@ public class NetworkConfig {
 
         boolean UKSurvey = config.getBoolean("UKSurvey_enabled");
 
+        String discordLink = config.getString("links.discord", null);
+        String websiteLink = config.getString("links.website", null);
+        String progressMapLink = config.getString("links.progress_map", null);
+
         log.info("Loaded constants from config.");
-        return new Constants(serverName, serverType, standalone, regionsEnabled, regionInactivity, tpllEnabled, tpllRequiredPermission, maxY, minY, earthWorld, staffChat, tips,
-                tutorials, llEnabled, progressMap, progression, announceOverallLevelUps, announceSeasonalLevelUps, sidebarEnabled, sidebarTitle, sidebarTextList, motdEnabled,
-                motdText, minrankGeneration, minrankRegionClaim, minrankZoneJoin, plotSystemEnabled, moderationEnabled, warpsEnabled, homesEnabled, announcePromotions, discordLink,
-                skullsEnabled, progressMapLink, chatSocketOutputIP,
-                chatSocketOutputPort, chatSocketInputPort, tipsFrequency, regionStaffRequestAlways, regionStaffRequestRadius, progressMapID, mapHubAPIKey, navigationRadius,
-                compulsoryTutorial, afkTime, mapEnabled, mapServer, mapLocation, spawnLocation, UKSurvey);
+
+        constants = new Constants(serverName, serverType, standalone, regionsEnabled, regionInactivity, tpllEnabled, tpllRequiredPermission, maxY, minY, staffChat, tips,
+                tutorials, llEnabled, progression, announceOverallLevelUps, announceSeasonalLevelUps, sidebarEnabled, sidebarTitle, sidebarTextList, motdEnabled,
+                motdText, minrankGeneration, minrankRegionClaim, minrankZoneJoin, plotSystemEnabled, moderationEnabled, warpsEnabled, alternativeWarpsEnabled,
+                alternativeWarpsCommand,
+                traineeRoomEnabled, alternativeBuildEnabled, alternativeBuildCommand, homesEnabled, announcePromotions,
+                skullsEnabled, chatSocketOutputIP, chatSocketOutputPort, chatSocketInputPort, tipsFrequency, regionStaffRequestAlways, regionStaffRequestRadius, navigationRadius,
+                compulsoryTutorial, afkTime, mapEnabled, mapServer, mapLocation, spawnLocation, UKSurvey, discordLink, websiteLink, progressMapLink, earthDimension);
+    }
+
+    public Constants getConstants() {
+        if (constants == null)
+            reloadConfig();
+        return constants;
     }
 }

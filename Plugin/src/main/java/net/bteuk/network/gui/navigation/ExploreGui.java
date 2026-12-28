@@ -2,8 +2,8 @@ package net.bteuk.network.gui.navigation;
 
 import net.bteuk.network.eventing.listeners.navigation.LocationSearch;
 import net.bteuk.network.gui.GuiProvider;
+import net.bteuk.network.gui.NavigatorGui;
 import net.bteuk.network.gui.NetworkRefreshableGui;
-import net.bteuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
 import net.bteuk.network.utils.enums.AddLocationType;
@@ -11,6 +11,7 @@ import net.bteuk.network.utils.enums.Category;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Material;
 
 public class ExploreGui extends NetworkRefreshableGui {
@@ -96,13 +97,14 @@ public class ExploreGui extends NetworkRefreshableGui {
                 });
 
         // Return
-        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator " + "main menu.")), (NetworkUser u) -> {
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator main menu.")), (NetworkUser u) -> {
             // Delete this gui.
             this.delete();
             u.mainGui = null;
 
             // Switch to the navigation menu.
-            provider.navigator().openMainMenu(u);
+            NavigatorGui navMenu = new NavigatorGui(provider, u.player);
+            navMenu.open(u.player);
         });
     }
 

@@ -3,9 +3,9 @@ package net.bteuk.network.gui.regions;
 import net.bteuk.network.core.Time;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
-import net.bteuk.network.lib.dto.DirectMessage;
-import net.bteuk.network.lib.enums.ChatChannels;
-import net.bteuk.network.lib.utils.ChatUtils;
+import org.btuk.network.lib.dto.DirectMessage;
+import org.btuk.network.lib.enums.ChatChannels;
+import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.regions.Region;
 import net.bteuk.network.regions.RegionManager;
 import net.bteuk.network.sql.GlobalSQL;
@@ -152,7 +152,7 @@ public class RegionMembers extends NetworkRefreshableGui {
                     this.delete();
                     u.mainGui = null;
 
-                    u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+                    u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), null);
                     u.mainGui.open(u.player);
                 });
             } else {
@@ -195,7 +195,7 @@ public class RegionMembers extends NetworkRefreshableGui {
             u.mainGui = null;
 
             // Switch back to plot info.
-            u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString());
+            u.mainGui = new RegionInfo(provider, region, u.player.getUniqueId().toString(), null);
             u.mainGui.open(u.player);
         });
     }

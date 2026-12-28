@@ -3,7 +3,7 @@ package net.bteuk.network.commands;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import lombok.extern.java.Log;
 import net.bteuk.network.Network;
-import net.bteuk.network.lib.utils.ChatUtils;
+import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.utils.NetworkUser;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -29,16 +29,7 @@ public class TipsToggle extends AbstractCommand {
             return;
         }
 
-        // If tips is enabled, disable it, else enable.
-        if (user.isTipsEnabled()) {
-            // Disable tips.
-            user.setTipsEnabled(false);
-            p.sendMessage(ChatUtils.success("Disabled tips in chat."));
-        } else {
-            // Enable tips.
-            user.setTipsEnabled(true);
-            p.sendMessage(ChatUtils.success("Enabled tips in chat."));
-        }
+        user.toggleTips();
     }
 
     @Override

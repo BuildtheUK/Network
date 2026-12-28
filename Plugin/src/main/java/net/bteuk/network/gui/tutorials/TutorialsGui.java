@@ -3,7 +3,9 @@ package net.bteuk.network.gui.tutorials;
 import lombok.extern.java.Log;
 import net.bteuk.network.Network;
 import net.bteuk.network.api.entity.Role;
+import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
+import net.bteuk.network.gui.NavigatorGui;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
@@ -105,14 +107,15 @@ public class TutorialsGui extends AbstractTutorialsGui {
         }
 
         // Return
-        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the navigator main menu.")), (NetworkUser user) -> {
+        setItem(26, Utils.createItem(Material.SPRUCE_DOOR, 1, Utils.title("Return"), Utils.line("Open the building menu.")), (NetworkUser user) -> {
 
             // Delete this gui.
             this.delete();
             user.mainGui = null;
 
             // Switch to the navigation menu.
-            provider.navigator().openMainMenu(user);
+            user.mainGui = new BuildGui(provider, user);
+            user.mainGui.open(user.player);
         });
     }
 

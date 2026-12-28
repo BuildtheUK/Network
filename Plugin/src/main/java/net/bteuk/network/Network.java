@@ -17,19 +17,27 @@ import net.bteuk.network.commands.Buildings;
 import net.bteuk.network.commands.Clear;
 import net.bteuk.network.commands.Demote;
 import net.bteuk.network.commands.Discord;
+import net.bteuk.network.commands.DisplayClickableLink;
 import net.bteuk.network.commands.Focus;
 import net.bteuk.network.commands.Gamemode;
+import net.bteuk.network.commands.Hat;
 import net.bteuk.network.commands.Hdb;
 import net.bteuk.network.commands.Help;
 import net.bteuk.network.commands.Me;
 import net.bteuk.network.commands.Msg;
-import net.bteuk.network.commands.Navigator;
+import net.bteuk.network.commands.Navigator.Build;
+import net.bteuk.network.commands.Navigator.Explore;
+import net.bteuk.network.commands.Navigator.LightsOut;
+import net.bteuk.network.commands.Navigator.NavigatorCommand;
+import net.bteuk.network.commands.Navigator.Settings;
+import net.bteuk.network.gui.GuiProvider;
+import net.bteuk.network.utils.Navigator;
+import net.bteuk.network.commands.Navigator.Tutorials;
 import net.bteuk.network.commands.Nick;
 import net.bteuk.network.commands.Nightvision;
 import net.bteuk.network.commands.Phead;
 import net.bteuk.network.commands.Plot;
 import net.bteuk.network.commands.Pmute;
-import net.bteuk.network.commands.ProgressMap;
 import net.bteuk.network.commands.Promote;
 import net.bteuk.network.commands.Ptime;
 import net.bteuk.network.commands.Punmute;
@@ -56,6 +64,7 @@ import net.bteuk.network.commands.navigation.Sethome;
 import net.bteuk.network.commands.navigation.Spawn;
 import net.bteuk.network.commands.navigation.Teleport;
 import net.bteuk.network.commands.navigation.TpAccept;
+import net.bteuk.network.commands.navigation.TpCancel;
 import net.bteuk.network.commands.navigation.TpDeny;
 import net.bteuk.network.commands.navigation.TpToggle;
 import net.bteuk.network.commands.navigation.Tpll;
@@ -77,15 +86,11 @@ import net.bteuk.network.eventing.events.TeleportEvent;
 import net.bteuk.network.eventing.listeners.ChatListener;
 import net.bteuk.network.eventing.listeners.CommandPreProcess;
 import net.bteuk.network.eventing.listeners.Connect;
+import net.bteuk.network.eventing.listeners.CushionProtector;
 import net.bteuk.network.eventing.listeners.NetworkMoveListener;
 import net.bteuk.network.eventing.listeners.NetworkTeleportListener;
 import net.bteuk.network.eventing.listeners.PlayerInteract;
 import net.bteuk.network.eventing.listeners.PreJoinServer;
-import net.bteuk.network.lib.dto.OnlineUser;
-import net.bteuk.network.lib.dto.OnlineUserAdd;
-import net.bteuk.network.lib.dto.OnlineUserRemove;
-import net.bteuk.network.lib.dto.OnlineUsersReply;
-import net.bteuk.network.lib.dto.ServerStartup;
 import net.bteuk.network.lobby.Lobby;
 import net.bteuk.network.lobby.LobbyCommand;
 import net.bteuk.network.logging.BukkitForwardingHandler;
@@ -103,6 +108,7 @@ import net.bteuk.network.socket.NetworkSocketHandler;
 import net.bteuk.network.sql.GlobalSQL;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkConfig;
+import net.bteuk.network.utils.NetworkConfigManager;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Roles;
 import net.bteuk.network.utils.SwitchServer;
@@ -111,10 +117,17 @@ import net.bteuk.network.utils.Utils;
 import net.bteuk.network.utils.staff.Moderation;
 import net.bteuk.network.utils.worldguard.WorldGuard;
 import net.bteuk.teachingtutorials.services.PromotionService;
-import net.buildtheearth.terraminusminus.TerraConfig;
+import net.buildtheearth.terraminusminus.TerraminusminusService;
 import org.btuk.minecraft.gui.GuiListener;
 import org.btuk.minecraft.gui.GuiManager;
-import org.btuk.proxy.core.ProxyController;
+import org.btuk.network.lib.dto.OnlineUser;
+import org.btuk.network.lib.dto.OnlineUserAdd;
+import org.btuk.network.lib.dto.OnlineUserRemove;
+import org.btuk.network.lib.dto.OnlineUsersReply;
+import org.btuk.network.lib.dto.ProxyStart;
+import org.btuk.network.lib.dto.RegionRequestEvent;
+import org.btuk.network.lib.dto.ServerStartup;
+import org.btuk.proxy.app.ProxyController;
 import org.btuk.proxy.core.socket.ProxySocketHandler;
 import org.btuk.proxy.database.DatabaseInit;
 import org.bukkit.Material;
@@ -131,13 +144,17 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 @Log
 public final class Network extends JavaPlugin implements NetworkAPI {
@@ -157,9 +174,12 @@ public final class Network extends JavaPlugin implements NetworkAPI {
     private RegionManager regionManager;
     // List of users connected to the network.
     @Getter
-    private HashSet<OnlineUser> onlineUsers;
-    // Server User List
-    private ArrayList<NetworkUser> networkUsers;
+    private Map<UUID, OnlineUser> onlineUsers;
+
+    @Getter
+    private TabManager tabManager;
+
+    private Map<UUID, NetworkUser> networkUsers;
     // SQL
     private PlotSQL plotSQL;
 
@@ -183,6 +203,8 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
     private Constants constants;
 
+    private NetworkConfig networkConfig;
+
     @Getter
     private ServerAPI serverAPI;
 
@@ -193,6 +215,9 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
     @Getter
     private CoordinateAPI coordinateAPI;
+
+    @Getter
+    private TerraminusminusService terraminusminusService;
 
     @Getter
     private Roles roleAPI;
@@ -221,10 +246,10 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         // Update the config to the latest version if it's outdated.
         // It will copy over any keys that remain the same.
         // This will also set the status variable to access the config project-wide.
-        NetworkConfig networkConfig = new NetworkConfig(this);
-        networkConfig.updateConfig();
+        NetworkConfigManager networkConfigManager = new NetworkConfigManager(this);
+        networkConfigManager.updateConfig();
 
-        if (!networkConfig.getConfig().getBoolean("enabled")) {
+        if (!networkConfigManager.getConfig().getBoolean("enabled")) {
 
             getLogger().warning("The config must be configured before the plugin can be enabled!");
             getLogger().warning("Please edit the database values in the config, give the server a unique name and " + "then set 'enabled: true'");
@@ -232,30 +257,32 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             return;
         }
 
+        networkConfig = new NetworkConfig(networkConfigManager);
+
         constants = networkConfig.getConstants();
 
         // Setup MySQL
         try {
             DatabaseInit init = new DatabaseInit();
-            String host = networkConfig.getConfig().getString("host");
-            int port = networkConfig.getConfig().getInt("port");
-            String username = networkConfig.getConfig().getString("username");
-            String password = networkConfig.getConfig().getString("password");
+            String host = networkConfigManager.getConfig().getString("host");
+            int port = networkConfigManager.getConfig().getInt("port");
+            String username = networkConfigManager.getConfig().getString("username");
+            String password = networkConfigManager.getConfig().getString("password");
 
             // Global Database
-            String globalDatabase = networkConfig.getConfig().getString("database.global");
+            String globalDatabase = networkConfigManager.getConfig().getString("database.global");
             DataSource globalDataSource = init.mysqlSetup(globalDatabase, host, port, username, password);
             globalSQL = new GlobalSQL(globalDataSource, constants);
 
             // Region Database
-            String regionDatabase = networkConfig.getConfig().getString("database.region");
+            String regionDatabase = networkConfigManager.getConfig().getString("database.region");
             DataSource regionDataSource = init.mysqlSetup(regionDatabase, host, port, username, password);
             if (constants.regionsEnabled()) {
                 regionSQL = new RegionSQL(regionDataSource);
             }
 
             // Plot Database
-            String plotDatabase = networkConfig.getConfig().getString("database.plot");
+            String plotDatabase = networkConfigManager.getConfig().getString("database.plot");
             DataSource plotDataSource = init.mysqlSetup(plotDatabase, host, port, username, password);
             if (constants.plotSystemEnabled()) {
                 plotSQL = new PlotSQL(plotDataSource);
@@ -266,17 +293,28 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             return;
         }
 
+        // If the database contains worlds that have the same name as the level directory and no dimensions have this name, rename them to 'overworld'; this is due to the new
+        // dimension storage method introduced with Minecraft 26.1.
+        String worldFolderName = getServer().getLevelDirectory().getFileName().toFile().getName();
+        if (getServer().getWorlds().stream().noneMatch(world -> world.key().asMinimalString().equals(worldFolderName))) {
+            int count = globalSQL.getInt("SELECT COUNT(1) FROM coordinates WHERE world='" + worldFolderName + "' AND server='" + constants.serverName() + "'");
+            if (count > 0) {
+                log.warning("Database contains " + count + " coordinates for world '" + worldFolderName + "' on server '" + constants.serverName() + "', renaming to 'overworld'");
+                globalSQL.update("UPDATE coordinates SET world='overworld' WHERE world='" + worldFolderName + "' AND server='" + constants.serverName() + "'");
+            }
+        }
+
         // Setup tutorials DB connection and connect
         if (constants.tutorials()) {
             // Initialise the DBConnection object
             tutorialsDBConnection = new DBConnection();
 
             // Extract database details from the config
-            String szHost = networkConfig.getConfig().getString("tutorials.database.host");
-            int iPort = networkConfig.getConfig().getInt("tutorials.database.port");
-            String szDBName = networkConfig.getConfig().getString("tutorials.database.name");
-            String szUsername = networkConfig.getConfig().getString("tutorials.database.username");
-            String szPassword = networkConfig.getConfig().getString("tutorials.database.password");
+            String szHost = networkConfigManager.getConfig().getString("tutorials.database.host");
+            int iPort = networkConfigManager.getConfig().getInt("tutorials.database.port");
+            String szDBName = networkConfigManager.getConfig().getString("tutorials.database.name");
+            String szUsername = networkConfigManager.getConfig().getString("tutorials.database.username");
+            String szPassword = networkConfigManager.getConfig().getString("tutorials.database.password");
 
             // Set up the DBConnection object with details
             tutorialsDBConnection.externalMySQLSetup(szHost, iPort, szDBName, szUsername, szPassword);
@@ -315,8 +353,8 @@ public final class Network extends JavaPlugin implements NetworkAPI {
     public void enablePlugin() {
 
         // Create the user lists.
-        networkUsers = new ArrayList<>();
-        onlineUsers = new HashSet<>();
+        networkUsers = new ConcurrentHashMap<>();
+        onlineUsers = new ConcurrentHashMap<>();
 
         // Set up the message sender.
         MessageSender messageSender = new MessageSender(constants);
@@ -331,6 +369,7 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         PreviousLocationTracker previousLocationTracker = new PreviousLocationTracker(globalSQL);
 
         this.coordinateAPI = new CoordinateAPIImpl(globalSQL);
+        this.terraminusminusService = getServer().getServicesManager().load(TerraminusminusService.class);
         this.eventAPI = new EventManager(globalSQL, constants, previousLocationTracker);
         WorldGuardAPI worldGuardAPI = new WorldGuard();
 
@@ -343,7 +382,7 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         }
 
         // Enable tab.
-        TabManager tab = new TabManager(this, constants, roleAPI);
+        tabManager = new TabManager(this, constants, roleAPI);
 
         Nightvision nightvision = new Nightvision(this);
 
@@ -354,6 +393,7 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         Afk afk = new Afk(this, messageSender, chat);
         commandManager.registerCommand(afk);
+        commandManager.registerCommand(new BuildingCompanionCommand(this, terraminusminusService, constants, regionManager));
 
         // Create the region manager if enabled.
         if (constants.regionsEnabled()) {
@@ -363,16 +403,17 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         // Setup connect, this handles all connections to the server.
         // Listener and manager of server connections.
-        Connect connect = new Connect(this, constants, tab, roleAPI, networkGuiManager, nightvision, eventAPI, regionManager, messageSender);
+        Connect connect = new Connect(this, constants, tabManager, roleAPI, networkGuiManager, nightvision, eventAPI, regionManager, messageSender);
 
         Teleport teleport = new Teleport(this, previousLocationTracker, eventAPI, serverAPI, constants, messageSender);
         commandManager.registerCommand(teleport);
         commandManager.registerCommand(new TpToggle(this));
         commandManager.registerCommand(new TpAccept(this, messageSender));
         commandManager.registerCommand(new TpDeny(this, messageSender));
+        commandManager.registerCommand(new TpCancel(messageSender));
 
         // Set up socket listening - used for sending messages cross-server on multi-server setups
-        NetworkSocketHandler socketHandler = new NetworkSocketHandler(this, chat, tab, connect, constants, teleport);
+        NetworkSocketHandler socketHandler = new NetworkSocketHandler(this, chat, tabManager, connect, constants, teleport, eventAPI);
 
         // If running in standalone mode, set up the proxy logic locally.
         if (constants.standalone()) {
@@ -383,9 +424,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
                 return;
             }
         }
-
-        // Create the navigator.
-        navigatorItem = Utils.createItem(Material.NETHER_STAR, 1, Utils.title("Navigator"), Utils.line("Click to open the navigator."));
 
         // Register events.
         new PreJoinServer(this, constants, moderation);
@@ -410,9 +448,28 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         Back back = new Back(this, constants, eventAPI, serverAPI, previousLocationTracker);
         commandManager.registerCommand(back);
 
+        final GuiProvider guiProvider = new GuiProvider(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI,
+                nightvision,
+                roleAPI, tutorialsDBConnection, chat, moderation, previousLocationTracker, messageSender);
+
+        // Create the navigator.
+        Navigator navigator = new Navigator(guiProvider);
+
+        // Navigator interaction
+        navigatorItem = Utils.createItem(Material.NETHER_STAR, 1, Utils.title("Navigator"), Utils.line("Click to open the navigator."));
+        new PlayerInteract(this, navigator);
+
+        // Navigation commands
+        commandManager.registerCommand(new NavigatorCommand(navigator, this));
+        commandManager.registerCommand(new Explore(this, guiProvider));
+        commandManager.registerCommand(new Build(this, guiProvider));
+        if (constants.tutorials() && constants.serverType() != ServerType.TUTORIAL)
+            commandManager.registerCommand(new Tutorials(this, guiProvider));
+        commandManager.registerCommand(new Settings(this, guiProvider));
+
         if (constants.tpllEnabled()) {
-            TerraConfig.reducedConsoleMessages = true;
-            tpll = new Tpll(this, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, back, globalSQL, previousLocationTracker);
+            tpll = new Tpll(this, terraminusminusService, constants.tpllRequiresPermission(), regionManager, constants, plotSQL, eventAPI, serverAPI, globalSQL,
+                    previousLocationTracker);
             commandManager.registerCommand(tpll);
         }
 
@@ -420,9 +477,10 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             commandManager.registerCommand(new Where(plotSQL, plotAPI, constants));
         }
 
+        commandManager.registerCommand(new LobbyCommand(lobby, constants));
+        commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
+
         if (!constants.standalone()) {
-            commandManager.registerCommand(new LobbyCommand(lobby, constants));
-            commandManager.registerCommand(new Spawn(constants, back, lobby, eventAPI, serverAPI, globalSQL, previousLocationTracker));
             commandManager.registerCommand(new Server(globalSQL, constants, serverAPI));
         }
 
@@ -457,9 +515,17 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         if (constants.skullsEnabled()) {
             commandManager.registerCommand(new Hdb());
         }
-        if (constants.progressMap()) {
-            commandManager.registerCommand(new ProgressMap(constants));
+
+        if (constants.progressMapLink() != null) {
+            commandManager.registerCommand(new DisplayClickableLink("progressmap", "Sends a link of the progress map", "Click to view our progress map.",
+                    constants.progressMapLink(), "progress"));
         }
+
+        if (constants.websiteLink() != null) {
+            commandManager.registerCommand(new DisplayClickableLink("website", "Sends a link of the website", "Click to view our website.",
+                    constants.websiteLink()));
+        }
+
         if (constants.tips()) {
             commandManager.registerCommand(new TipsToggle(this));
         }
@@ -467,7 +533,6 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         commandManager.registerCommand(new Pweather());
         // commands.register("season", "Command for creating, starting and ending seasons.", List.of("seasons"), new Season());
         // commands.register("exp", "Test command for adding exp.", new Exp());
-        commandManager.registerCommand(new BuildingCompanionCommand(this, constants, regionManager));
 
         commandManager.registerCommand(new Pmute(this, messageSender));
         commandManager.registerCommand(new Punmute(this, messageSender));
@@ -478,52 +543,53 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         commandManager.registerCommand(new Reply(messageSender));
         commandManager.registerCommand(new Nick(this, messageSender));
+        commandManager.registerCommand(new Hat());
 
         commandManager.registerCommand(new Promote(this, roleAPI, chat));
         commandManager.registerCommand(new Demote(this, roleAPI, chat));
 
         commandManager.registerCommand(new Me());
 
-        Navigator navigator = new Navigator(this, networkGuiManager, constants, globalSQL, regionSQL, regionManager, plotSQL, plotAPI, lobby, back, eventAPI, serverAPI,
-                nightvision, roleAPI, tutorialsDBConnection, chat, moderation, previousLocationTracker);
-        commandManager.registerCommand(navigator);
-        new PlayerInteract(this, navigator);
-
         if (constants.warpsEnabled()) {
             commandManager.registerCommand(new Warp(this, constants, plotAPI, back, eventAPI, serverAPI, previousLocationTracker));
             commandManager.registerCommand(new Warps(this));
-            commandManager.registerCommand(new Navigation(this, navigator.getProvider()));
+            commandManager.registerCommand(new Navigation(this, guiProvider));
         }
 
         if (constants.plotSystemEnabled()) {
-            commandManager.registerCommand(new Plot(navigator.getProvider()));
+            commandManager.registerCommand(new Plot(guiProvider));
             commandManager.registerCommand(new Zone(plotSQL, eventAPI));
         }
 
-        commandManager.registerCommand(new Staff(navigator.getProvider()));
+        commandManager.registerCommand(new LightsOut(this, guiProvider));
+
+        commandManager.registerCommand(new Staff(guiProvider));
 
         // Register the command pre-process to make sure network versions of commands run and not that of another plugin.
         new CommandPreProcess(this, constants, afk, connect, serverAPI, messageSender);
 
         // Create the rules-book.
-        lobby.setGuiProvider(navigator.getProvider());
+        lobby.setGuiProvider(guiProvider);
         lobby.loadRules();
-        if (!constants.standalone()) {
+        if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
+
+            // Set spawn-location.
+            lobby.setSpawn();
+
+            lobby.reloadPortals();
+
             if (constants.serverType() == ServerType.LOBBY) {
-
-                // Set spawn-location and enable auto-spawn teleport when falling in the void.
-                lobby.setSpawn();
-                lobby.enableVoidTeleport();
-
-                lobby.reloadPortals();
 
                 // Set the rules-lectern.
                 lobby.setLectern();
-            }
 
-            // Set up the map.
-            lobby.reloadMap(commandManager);
+                // Enable auto-spawn teleport when falling in the void.
+                lobby.enableVoidTeleport();
+            }
         }
+
+        // Set up the map.
+        lobby.reloadMap(commandManager);
 
         commandManager.enableCommands();
 
@@ -554,7 +620,9 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         eventAPI.registerEvent("invite", new InviteEvent(globalSQL, plotAPI, regionManager));
         eventAPI.registerEvent("teleport", new TeleportEvent(globalSQL, plotAPI, regionManager, constants, serverAPI, eventAPI, tpll, lobby));
         if (constants.regionsEnabled()) {
-            eventAPI.registerEvent("region", new RegionEvent(regionManager, chat, globalSQL, coordinateAPI));
+            RegionEvent regionEvent = new RegionEvent(regionManager, chat, globalSQL, coordinateAPI);
+            eventAPI.registerEvent("region", regionEvent);
+            eventAPI.registerProxyEvent(RegionRequestEvent.class, regionEvent);
         }
         eventAPI.registerEvent("kick", new KickEvent());
 
@@ -563,6 +631,9 @@ public final class Network extends JavaPlugin implements NetworkAPI {
 
         // Register the chat listener.
         new ChatListener(this, moderation, afk, messageSender);
+
+        // Temporary protection for breaking cushions using projectiles and players since worldguard does not support it.
+        new CushionProtector(this);
 
         // Let the Proxy know that the server is enabled.
         messageSender.sendSocketMessage(new ServerStartup(constants.serverName()));
@@ -581,12 +652,13 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         NetworkCoreServerManager serverManager = new NetworkCoreServerManager(this);
 
         NetworkChatHandler chatHandler = new NetworkChatHandler(socketHandler);
-        NetworkTabManager tabManager = new NetworkTabManager(getServer(), proxyController.getConfig(), proxyController.getCoreUserManager(), chatHandler, scheduler);
+        NetworkTabManager standaloneTabManager = new NetworkTabManager(this, getServer(), roleAPI, constants, proxyController.getConfig(), proxyController.getCoreUserManager(),
+                chatHandler, scheduler);
 
         // Set up the local socket handler.
         Consumer<ProxySocketHandler> socketInitializer = messageSender.setupStandaloneOutputSocket();
 
-        proxyController.start(chatHandler, scheduler, serverManager, playerManager, tabManager, socketInitializer);
+        proxyController.start(chatHandler, scheduler, serverManager, playerManager, standaloneTabManager, socketInitializer);
     }
 
     @Override
@@ -599,27 +671,24 @@ public final class Network extends JavaPlugin implements NetworkAPI {
             chat.onDisable();
         }
 
-        if (getUsers() != null) {
-            for (NetworkUser u : getUsers()) {
+        for (NetworkUser u : getUsers()) {
+            String uuid = u.player.getUniqueId().toString();
 
-                String uuid = u.player.getUniqueId().toString();
+            // Remove any outstanding invites that this player has sent.
+            plotSQL.update("DELETE FROM plot_invites WHERE owner='" + uuid + "';");
+            plotSQL.update("DELETE FROM zone_invites WHERE owner='" + uuid + "';");
 
-                // Remove any outstanding invites that this player has sent.
-                plotSQL.update("DELETE FROM plot_invites WHERE owner='" + uuid + "';");
-                plotSQL.update("DELETE FROM zone_invites WHERE owner='" + uuid + "';");
+            // Remove any outstanding invites that this player has received.
+            plotSQL.update("DELETE FROM plot_invites WHERE uuid='" + uuid + "';");
+            plotSQL.update("DELETE FROM zone_invites WHERE uuid='" + uuid + "';");
 
-                // Remove any outstanding invites that this player has received.
-                plotSQL.update("DELETE FROM plot_invites WHERE uuid='" + uuid + "';");
-                plotSQL.update("DELETE FROM zone_invites WHERE uuid='" + uuid + "';");
+            // Set last_online time in playerdata.
+            globalSQL.update("UPDATE player_data SET last_online=" + Time.currentTime() + " WHERE " + "UUID='" + uuid + "';");
 
-                // Set last_online time in playerdata.
-                globalSQL.update("UPDATE player_data SET last_online=" + Time.currentTime() + " WHERE " + "UUID='" + uuid + "';");
-
-                // Reset last logged time.
-                if (u.isAfk()) {
-                    u.last_movement = Time.currentTime();
-                    u.setAfk(false);
-                }
+            // Reset last logged time.
+            if (u.isAfk()) {
+                u.last_movement = Time.currentTime();
+                u.setAfk(false);
             }
         }
 
@@ -629,53 +698,64 @@ public final class Network extends JavaPlugin implements NetworkAPI {
         }
     }
 
-    // Get user from player.
     public @Nullable NetworkUser getUser(Player p) {
-        return networkUsers.stream().filter((NetworkUser user) -> user.player.equals(p)).findFirst().orElse(null);
+        return networkUsers.get(p.getUniqueId());
     }
 
     public Optional<NetworkUser> getNetworkUserByUuid(String uuid) {
-        return networkUsers.stream().filter((NetworkUser user) -> user.player.getUniqueId().toString().equals(uuid)).findFirst();
+        return Optional.ofNullable(networkUsers.get(UUID.fromString(uuid)));
     }
 
-    // Get users.
-    public ArrayList<NetworkUser> getUsers() {
-        return networkUsers;
+    public Collection<NetworkUser> getUsers() {
+        return networkUsers.values();
     }
 
-    // Add user to list.
     public void addUser(NetworkUser u) {
-
-        networkUsers.add(u);
+        log.info("Adding user " + u.player.getName());
+        networkUsers.put(u.player.getUniqueId(), u);
+        log.info("All users: " + networkUsers.values().stream().map(user -> user.player.getName()).toList());
     }
 
     public void removeUser(NetworkUser u) {
-        networkUsers.remove(u);
+        log.info("Removing user " + u.player.getName());
+        networkUsers.remove(u.player.getUniqueId());
+        log.info("All users: " + networkUsers.values().stream().map(user -> user.player.getName()).toList());
     }
 
     public void handleOnlineUsersReply(OnlineUsersReply onlineUsersReply) {
-        onlineUsers.addAll(onlineUsersReply.getOnlineUsers());
+        onlineUsers.clear();
+        onlineUsers.putAll(onlineUsersReply.getOnlineUsers().stream().collect(Collectors.toMap(onlineUser -> UUID.fromString(onlineUser.getUuid()), onlineUser -> onlineUser)));
+        log.info("All online users: " + onlineUsers.values().stream().map(OnlineUser::getName).toList());
+    }
+
+    public void handleProxyStart(ProxyStart proxyStart) {
+        log.info("Proxy has started, clearing online users.");
+        onlineUsers.clear();
+        tabManager.clearTeams();
     }
 
     public void handleOnlineUserAdd(OnlineUserAdd onlineUserAdd) {
-        onlineUsers.remove(onlineUserAdd.getUser());
-        onlineUsers.add(onlineUserAdd.getUser());
+        log.info("Adding online user " + onlineUserAdd.getUser().getName() + " to server " + onlineUserAdd.getUser().getServer());
+        onlineUsers.put(UUID.fromString(onlineUserAdd.getUser().getUuid()), onlineUserAdd.getUser());
+        log.info("All online users: " + onlineUsers.values().stream().map(OnlineUser::getName).toList());
     }
 
     public void handleOnlineUserRemove(OnlineUserRemove onlineUserRemove) {
-        onlineUsers.stream().filter(onlineUser -> onlineUser.getUuid().equals(onlineUserRemove.getUuid())).findFirst().ifPresent(onlineUser -> onlineUsers.remove(onlineUser));
+        OnlineUser user = onlineUsers.remove(UUID.fromString(onlineUserRemove.getUuid()));
+        log.info("Removing online user " + user.getName() + " from server " + user.getServer());
+        log.info("All online users: " + onlineUsers.values().stream().map(OnlineUser::getName).toList());
     }
 
     public boolean isOnlineOnNetwork(String uuid) {
-        return onlineUsers.stream().anyMatch(onlineUser -> onlineUser.getUuid().equals(uuid));
+        return onlineUsers.containsKey(UUID.fromString(uuid));
     }
 
     public Optional<OnlineUser> getOnlineUserByUuid(String uuid) {
-        return onlineUsers.stream().filter(onlineUser -> onlineUser.getUuid().equals(uuid)).findFirst();
+        return Optional.ofNullable(onlineUsers.get(UUID.fromString(uuid)));
     }
 
     public Optional<OnlineUser> getOnlineUserByNameIgnoreCase(String name) {
-        return onlineUsers.stream().filter(onlineUser -> onlineUser.getName().equalsIgnoreCase(name)).findFirst();
+        return onlineUsers.values().stream().filter(onlineUser -> onlineUser.getName().equalsIgnoreCase(name)).findFirst();
     }
 
     public PlotAPI getPlotAPI() {

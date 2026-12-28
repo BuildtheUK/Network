@@ -6,11 +6,11 @@ import net.bteuk.network.Network;
 import net.bteuk.network.commands.Afk;
 import net.bteuk.network.core.Time;
 import net.bteuk.network.exceptions.NotMutedException;
-import net.bteuk.network.lib.dto.ChatMessage;
-import net.bteuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.socket.MessageSender;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.staff.Moderation;
+import org.btuk.network.lib.dto.ChatMessage;
+import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -43,7 +43,7 @@ public class ChatListener implements Listener {
             try {
 
                 // Send a message and end an event.
-                e.getPlayer().sendMessage(moderation.getMutedComponent(e.getPlayer().getUniqueId().toString()));
+                e.getPlayer().sendMessage(moderation.getMutedComponentViaDB(e.getPlayer().getUniqueId().toString()));
                 return;
             } catch (NotMutedException ex) {
 

@@ -4,10 +4,10 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.bteuk.network.Network;
 import net.bteuk.network.commands.AbstractCommand;
 import net.bteuk.network.commands.tabcompleters.PlayerSelector;
-import net.bteuk.network.lib.dto.OnlineUser;
-import net.bteuk.network.lib.dto.TeleportEvent;
-import net.bteuk.network.lib.enums.TeleportRequestType;
-import net.bteuk.network.lib.utils.ChatUtils;
+import org.btuk.network.lib.dto.OnlineUser;
+import org.btuk.network.lib.dto.TeleportEvent;
+import org.btuk.network.lib.enums.TeleportRequestType;
+import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.socket.MessageSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
@@ -34,20 +34,19 @@ public class TpAccept extends AbstractCommand {
             return;
         }
 
-        // Check if args exist.
-        if (args.length == 0) {
-            player.sendMessage(ChatUtils.error("/tpaccept <player>"));
-            return;
+        String uuid = null;
+        if (args.length > 0) {
+            Optional<OnlineUser> optionalRequester = instance.getOnlineUserByNameIgnoreCase(args[0]);
+
+            if (optionalRequester.isEmpty()) {
+                player.sendMessage(ChatUtils.error("Player %s is not online!", args[0]));
+                return;
+            }
+
+            uuid = optionalRequester.get().getUuid();
         }
 
-        Optional<OnlineUser> optionalRequester = instance.getOnlineUserByNameIgnoreCase(args[0]);
-
-        if (optionalRequester.isEmpty()) {
-            player.sendMessage(ChatUtils.error("Player %s is not online!", args[0]));
-            return;
-        }
-
-        TeleportEvent teleportEvent = new TeleportEvent(optionalRequester.get().getUuid(), player.getUniqueId().toString(), TeleportRequestType.ACCEPT);
+        TeleportEvent teleportEvent = new TeleportEvent(uuid, player.getUniqueId().toString(), TeleportRequestType.ACCEPT);
         messageSender.sendSocketMessage(teleportEvent);
     }
 

@@ -3,7 +3,6 @@ package net.bteuk.network.gui.plotsystem;
 import net.bteuk.network.gui.BuildGui;
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
-import net.bteuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.regions.RegionType;
 import net.bteuk.network.sql.PlotSQL;
 import net.bteuk.network.utils.NetworkUser;
@@ -11,6 +10,7 @@ import net.bteuk.network.utils.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.btuk.network.lib.utils.ChatUtils;
 import org.bukkit.Material;
 
 public class DeleteConfirm extends NetworkRefreshableGui {
@@ -42,7 +42,7 @@ public class DeleteConfirm extends NetworkRefreshableGui {
                     // Then add server event to delete plot or zone.
                     if (regionType == RegionType.PLOT) {
 
-                        u.mainGui = new PlotMenu(provider, u);
+                        u.mainGui = new MyPlots(provider, u, null);
                         u.player.closeInventory();
                         u.sendMessage(ChatUtils.success("Deleting plot %s...", String.valueOf(id)));
 
@@ -75,7 +75,7 @@ public class DeleteConfirm extends NetworkRefreshableGui {
             // Switch back to plot or zone info.
             if (regionType == RegionType.PLOT) {
 
-                u.mainGui = new PlotInfo(provider, u, id);
+                u.mainGui = new PlotInfo(provider, u, id, null);
             } else if (regionType == RegionType.ZONE) {
 
                 u.mainGui = new ZoneInfo(provider, u, id, u.player.getUniqueId().toString());

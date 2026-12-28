@@ -2,7 +2,7 @@ package net.bteuk.network.gui.regions;
 
 import net.bteuk.network.gui.GuiProvider;
 import net.bteuk.network.gui.NetworkRefreshableGui;
-import net.bteuk.network.lib.utils.ChatUtils;
+import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.regions.sql.RegionSQL;
 import net.bteuk.network.utils.NetworkUser;
 import net.bteuk.network.utils.Utils;
@@ -146,7 +146,7 @@ public class RegionRequestMenu extends NetworkRefreshableGui {
             this.delete();
 
             // Switch to region menu.
-            u.mainGui = new RegionMenu(provider, u);
+            u.mainGui = new MyRegions(provider, u);
             u.mainGui.open(u.player);
         });
     }

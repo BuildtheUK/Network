@@ -8,7 +8,7 @@ import net.bteuk.network.api.entity.NetworkLocation;
 import net.bteuk.network.commands.AbstractCommand;
 import net.bteuk.network.core.Constants;
 import net.bteuk.network.core.ServerType;
-import net.bteuk.network.lib.utils.ChatUtils;
+import org.btuk.network.lib.utils.ChatUtils;
 import net.bteuk.network.lobby.Lobby;
 import net.bteuk.network.papercore.LocationAdapter;
 import net.bteuk.network.papercore.PlayerAdapter;
@@ -51,11 +51,11 @@ public class Spawn extends AbstractCommand {
 
         // If server is Lobby, teleport to spawn.
         NetworkLocation location = LocationAdapter.adapt(player.getLocation());
-        if (constants.serverType() == ServerType.LOBBY) {
+        if (constants.serverType() == ServerType.LOBBY || constants.standalone()) {
 
             previousLocationTracker.setPreviousCoordinate(player.getUniqueId().toString(), location);
             player.teleport(lobby.getSpawn());
-            player.sendMessage(ChatUtils.success("Teleported to spawn."));
+            player.sendMessage(ChatUtils.success("Teleported to the lobby."));
         } else {
 
             // Set teleport event to go to spawn.
