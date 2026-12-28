@@ -135,8 +135,12 @@ public class WorldGuard implements WorldGuardAPI {
             return false;
         }
 
-        ProtectedCuboidRegion region = new ProtectedCuboidRegion(regionName, BlockVector3.at(xmin, -512, zmin),
-                BlockVector3.at(xmax, 1536, zmax));
+        World bukkitWorld = WorldUtils.getWorld(world);
+        int minY = bukkitWorld == null ? -512 : bukkitWorld.getMinHeight();
+        int maxY = bukkitWorld == null ? 1536 : bukkitWorld.getMaxHeight() - 1;
+
+        ProtectedCuboidRegion region = new ProtectedCuboidRegion(regionName, BlockVector3.at(xmin, minY, zmin),
+                BlockVector3.at(xmax, maxY, zmax));
 
         regionManager.addRegion(region);
 
